@@ -213,6 +213,26 @@
             color: #172b40;
         }
 
+        .menu-toggle { display:none; border:0; background:var(--n); color:#fff; border-radius:7px; width:42px; height:42px; font-size:23px; }
+        .mobile-drawer, .drawer-backdrop { display:none; }
+
+        .menu-toggle {
+            display: none;
+            border: 0;
+            background: var(--n);
+            color: #fff;
+            border-radius: 7px;
+            width: 42px;
+            height: 42px;
+            font-size: 23px;
+            line-height: 1;
+        }
+
+        .mobile-drawer,
+        .drawer-backdrop {
+            display: none;
+        }
+
         /* ===== Hero ===== */
         .hero {
             background: linear-gradient(100deg, #0d2742ef, #0d274230), 
@@ -242,6 +262,15 @@
         .section, .page {
             padding: 30px 0;
         }
+
+        .products-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+            gap: 22px;
+            width: 100%;
+            min-width: 0;
+        }
+        .products-layout > * { min-width: 0; }
 
         .head {
             display: flex;
@@ -328,6 +357,8 @@
             gap: 20px;
         }
         .promo h2 { margin: 5px 0; }
+
+        .home-mobile-search { display: none; }
 
         /* ===== Product Detail ===== */
         .detail {
@@ -483,7 +514,25 @@
             letter-spacing: 0.5px;
         }
         .table tr:hover td { background: #f8fafc; }
-        .tablewrap { overflow: auto; }
+        .tablewrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            touch-action: pan-x;
+            scrollbar-width: thin;
+            cursor: grab;
+        }
+        .tablewrap.dragging { cursor: grabbing; user-select: none; }
+        .tablewrap .table {
+            min-width: 920px;
+            width: max-content;
+        }
+        .tablewrap::-webkit-scrollbar { height: 9px; }
+        .tablewrap::-webkit-scrollbar-thumb { background: #8ca5bb; border-radius: 10px; }
+        .tablewrap::-webkit-scrollbar-track { background: #e8eff5; border-radius: 10px; }
 
         /* ===== Dashboard Layout ===== */
         .dash {
@@ -618,6 +667,7 @@
             .foot { grid-template-columns: 1fr 1fr; }
             .form { grid-template-columns: 1fr; }
             .form .full { grid-column: auto; }
+            .products-layout { grid-template-columns: 1fr; }
         }
 
         @media (max-width: 600px) {
@@ -629,13 +679,40 @@
             .grid { gap: 12px; }
             .product img { height: 130px; }
             .hero .wrap { padding: 45px 0; }
-            .stats { grid-template-columns: 1fr; }
+            .stats { grid-template-columns: 1fr 1fr 1fr; }
             .foot { grid-template-columns: 1fr; }
             .promo { flex-direction: column; text-align: center; }
             .detail img { height: 220px; }
             .cart { grid-template-columns: 1fr; }
             .work { padding: 16px; }
             .box { padding: 20px; }
+            .home-mobile-search { display: flex; gap: 0; margin: 4px 0 25px; border: 1px solid var(--l); border-radius: 8px; overflow: hidden; background: #fff; }
+            .home-mobile-search input { min-width: 0; flex: 1; border: 0; padding: 12px; outline: 0; }
+            .home-mobile-search button { border: 0; background: var(--b); color: #fff; padding: 0 16px; font-weight: 700; }
+            .mobile-drawer .drawer-search { display: none; }
+        }
+
+        @media (max-width: 900px) {
+            .nav { flex-wrap:nowrap; min-height:70px; }
+            .nav .links, .nav .search, .nav > .text, .nav > .btn, .nav > .icon:not(:last-of-type) { display:none; }
+            .nav > .icon { margin-left:0; }
+            .menu-toggle { display:block; margin-left:auto; }
+            .mobile-drawer { display:flex; flex-direction:column; gap:5px; position:fixed; top:0; left:0; z-index:2001; width:min(290px,82vw); height:100dvh; padding:16px 12px; background:var(--n); color:#c8d9e8; box-shadow:12px 0 35px rgba(6,27,44,.28); transform:translateX(-105%); visibility:hidden; pointer-events:none; transition:transform .3s ease,visibility 0s linear .3s; overflow-y:auto; }
+            .mobile-drawer.open { transform:translateX(0); visibility:visible; pointer-events:auto; transition:transform .34s cubic-bezier(.22,.8,.25,1); }
+            .drawer-backdrop { display:block; position:fixed; inset:0; z-index:2000; opacity:0; visibility:hidden; pointer-events:none; background:rgba(6,27,44,.56); transition:opacity .3s ease,visibility 0s linear .3s; }
+            .drawer-backdrop.open { opacity:1; visibility:visible; pointer-events:auto; transition:opacity .3s ease; }
+            .drawer-head { display:flex; align-items:center; justify-content:space-between; padding-bottom:14px; margin-bottom:9px; border-bottom:1px solid #255078; }
+            .drawer-head .brand { color:#fff; }
+            .drawer-close { border:0; background:#255078; color:#fff; width:36px; height:36px; border-radius:7px; font-size:24px; }
+            .drawer-search { display:flex; border:1px solid #315f88; border-radius:7px; overflow:hidden; margin-bottom:8px; background:#fff; }
+            .drawer-search input { min-width:0; flex:1; border:0; padding:10px; }
+            .drawer-search button { border:0; background:var(--b); color:#fff; padding:0 14px; }
+            .drawer-link { width:100%; border:0; background:transparent; color:#c8d9e8; text-align:left; border-radius:6px; padding:10px 9px; font-weight:700; font-size:14px; }
+            .drawer-link:hover { background:#255078; color:#fff; }
+            .drawer-actions { margin-top:auto; padding-top:15px; border-top:1px solid #255078; }
+            .drawer-actions .btn, .drawer-actions .drawer-link { margin-top:8px; }
+            .drawer-section-title { margin:12px 8px 4px; color:#8fb5d4; font-size:11px; font-weight:800; letter-spacing:.7px; text-transform:uppercase; }
+            body.drawer-open { overflow:hidden; }
         }
 
         /* ===== Loading Spinner ===== */
@@ -717,7 +794,32 @@
             🛒
             <span class="count" id="cartCount">0</span>
         </button>
+        <button class="menu-toggle" type="button" onclick="toggleMobileMenu()" aria-label="Open menu">☰</button>
     </header>
+    <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeMobileMenu()"></div>
+    <aside class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
+        <div class="drawer-head">
+            <div class="brand">Volt<i>Mart</i></div>
+            <button class="drawer-close" type="button" onclick="closeMobileMenu()" aria-label="Close menu">×</button>
+        </div>
+        <div class="drawer-search">
+            <input id="mobileSearchInput" placeholder="Search products">
+            <button type="button" onclick="mobileSearch()">Search</button>
+        </div>
+        <button class="drawer-link" onclick="mobileGo('home')">Home</button>
+        <button class="drawer-link" onclick="mobileGo('products')">Shop products</button>
+        <button class="drawer-link" onclick="mobileGo('orders')">Track my orders</button>
+        <button class="drawer-link" onclick="mobileGo('cart')">Cart (<span id="mobileCartCount">0</span>)</button>
+        <div id="mobileWorkspaceLinks" class="hidden">
+            <p class="drawer-section-title" id="mobileWorkspaceTitle">Dashboard</p>
+            <div id="mobileWorkspaceItems"></div>
+        </div>
+        <div class="drawer-actions">
+            <button class="drawer-link" id="mobileAccountNav" onclick="mobileAccount()">My account</button>
+            <button class="btn" id="mobileSignUpNav" style="width:100%;" onclick="mobileSignup()">Sign up</button>
+            <button class="btn ghost hidden" id="mobileDashboardNav" style="width:100%;" onclick="mobileDashboard()">Dashboard</button>
+        </div>
+    </aside>
 
     <!-- ===== MAIN CONTENT ===== -->
     <main>
@@ -746,6 +848,10 @@
 
                 <!-- Featured -->
                 <section class="section">
+                    <div class="home-mobile-search">
+                        <input id="homeSearchInput" placeholder="Search fans, bulbs, cables…">
+                        <button type="button" onclick="homeSearch()">Search</button>
+                    </div>
                     <div class="head">
                         <div>
                             <h2>Featured products</h2>
@@ -782,7 +888,7 @@
             <div class="wrap page">
                 <p class="muted">Home / Products</p>
                 <h1>Electrical &amp; household appliances</h1>
-                <div class="layout" style="display:grid;grid-template-columns:220px 1fr;gap:22px;">
+                <div class="layout products-layout">
                     <aside class="panel filter">
                         <h3>Categories</h3>
                         <div id="filterCategories"></div>
@@ -1114,6 +1220,8 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
 
         function updateCartBadge() {
             document.getElementById('cartCount').textContent = getCartCount();
+            const mobileCount = document.getElementById('mobileCartCount');
+            if (mobileCount) mobileCount.textContent = getCartCount();
         }
 
         function getDeliveryFee() {
@@ -1172,6 +1280,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
             document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
             const target = document.getElementById(section);
             if (target) target.classList.add('active');
+            updateMobileWorkspaceLinks(section);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             
             // Refresh content when navigating
@@ -1180,6 +1289,33 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
             if (section === 'checkout') renderCheckout();
             if (section === 'orders') renderOrders();
             if (section === 'profile') loadProfile();
+        }
+
+        function updateMobileWorkspaceLinks(section) {
+            const block = document.getElementById('mobileWorkspaceLinks');
+            const title = document.getElementById('mobileWorkspaceTitle');
+            const items = document.getElementById('mobileWorkspaceItems');
+            if (section === 'admin') {
+                const adminSections = ['Dashboard','Products','Categories','Inventory','Orders','Payments','Customers','Deliveries','Reports','Settings'];
+                title.textContent = 'Admin dashboard';
+                items.innerHTML = adminSections.map(name => '<button class="drawer-link" onclick="mobileAdminSection(\'' + name + '\')">' + name + '</button>').join('');
+                block.classList.remove('hidden');
+            } else if (section === 'delivery') {
+                title.textContent = 'Delivery dashboard';
+                items.innerHTML = '<button class="drawer-link" onclick="mobileDeliverySection(\'My deliveries\')">My deliveries</button><button class="drawer-link" onclick="mobileDeliverySection(\'History\')">History</button>';
+                block.classList.remove('hidden');
+            } else {
+                block.classList.add('hidden');
+                items.innerHTML = '';
+            }
+        }
+        function mobileAdminSection(section) {
+            closeMobileMenu();
+            adminUI(section, document.querySelector('#admin [data-section="' + section + '"]'));
+        }
+        function mobileDeliverySection(section) {
+            closeMobileMenu();
+            deliveryUI(section, null);
         }
 
         // ================================================================
@@ -1299,7 +1435,34 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
             document.getElementById('accountNav').onclick = () => loggedIn ? go('profile') : authCard('signin');
             document.getElementById('dashboardNav').classList.toggle('hidden', !loggedIn);
             document.getElementById('signUpNav').classList.toggle('hidden', loggedIn);
+            document.getElementById('mobileDashboardNav').classList.toggle('hidden', !loggedIn);
+            document.getElementById('mobileSignUpNav').classList.toggle('hidden', loggedIn);
+            document.getElementById('mobileAccountNav').textContent = loggedIn ? 'My account' : 'Log in';
         }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobileDrawer').classList.toggle('open');
+            document.getElementById('drawerBackdrop').classList.toggle('open');
+            document.body.classList.toggle('drawer-open');
+        }
+        function closeMobileMenu() {
+            document.getElementById('mobileDrawer').classList.remove('open');
+            document.getElementById('drawerBackdrop').classList.remove('open');
+            document.body.classList.remove('drawer-open');
+        }
+        function mobileGo(section) { closeMobileMenu(); go(section); }
+        function mobileSearch() {
+            document.getElementById('searchInput').value = document.getElementById('mobileSearchInput').value;
+            closeMobileMenu(); go('products'); productsUI();
+        }
+        function homeSearch() {
+            document.getElementById('searchInput').value = document.getElementById('homeSearchInput').value;
+            go('products');
+            productsUI();
+        }
+        function mobileAccount() { closeMobileMenu(); signedIn ? go('profile') : authCard('signin'); }
+        function mobileSignup() { closeMobileMenu(); authCard('signup'); }
+        function mobileDashboard() { closeMobileMenu(); openDashboard(); }
 
         async function openDashboard() {
             if (!signedIn || !currentUser) return authCard('signin');
@@ -2238,6 +2401,37 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
 
         // Start the app
         document.addEventListener('DOMContentLoaded', init);
+
+        // Click-and-drag horizontal scrolling for wide dashboard tables.
+        document.addEventListener('pointerdown', event => {
+            const wrapper = event.target.closest('.tablewrap');
+            if (!wrapper || event.button !== 0) return;
+            wrapper.dataset.dragStartX = event.clientX;
+            wrapper.dataset.dragStartLeft = wrapper.scrollLeft;
+            wrapper.dataset.dragging = 'false';
+            wrapper.setPointerCapture?.(event.pointerId);
+        });
+        document.addEventListener('pointermove', event => {
+            const wrapper = event.target.closest('.tablewrap');
+            if (!wrapper || !wrapper.dataset.dragStartX) return;
+            const moved = event.clientX - Number(wrapper.dataset.dragStartX);
+            if (Math.abs(moved) > 4) {
+                wrapper.dataset.dragging = 'true';
+                wrapper.classList.add('dragging');
+                wrapper.scrollLeft = Number(wrapper.dataset.dragStartLeft) - moved;
+            }
+        });
+        document.addEventListener('pointerup', event => {
+            const wrapper = event.target.closest('.tablewrap');
+            if (!wrapper) return;
+            if (wrapper.dataset.dragging === 'true') {
+                event.preventDefault();
+                setTimeout(() => { wrapper.dataset.dragging = 'false'; }, 0);
+            }
+            delete wrapper.dataset.dragStartX;
+            delete wrapper.dataset.dragStartLeft;
+            wrapper.classList.remove('dragging');
+        });
     </script>
     <script>
         /* Use the images saved by admins throughout the storefront. */
