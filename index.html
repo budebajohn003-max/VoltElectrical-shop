@@ -527,8 +527,14 @@
         }
         .tablewrap.dragging { cursor: grabbing; user-select: none; }
         .tablewrap .table {
-            min-width: 920px;
-            width: max-content;
+            min-width: 780px;
+            width: 100%;
+            table-layout: auto;
+        }
+        .tablewrap th,
+        .tablewrap td {
+            white-space: normal;
+            overflow-wrap: anywhere;
         }
         .tablewrap::-webkit-scrollbar { height: 9px; }
         .tablewrap::-webkit-scrollbar-thumb { background: #8ca5bb; border-radius: 10px; }
@@ -2406,6 +2412,9 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
         document.addEventListener('pointerdown', event => {
             const wrapper = event.target.closest('.tablewrap');
             if (!wrapper || event.button !== 0) return;
+            // Let buttons/links/inputs/etc. inside the table receive their click normally —
+            // without this, capturing the pointer here breaks Edit/Delete/View/Assign buttons.
+            if (event.target.closest('button, a, input, select, textarea, label')) return;
             wrapper.dataset.dragStartX = event.clientX;
             wrapper.dataset.dragStartLeft = wrapper.scrollLeft;
             wrapper.dataset.dragging = 'false';
