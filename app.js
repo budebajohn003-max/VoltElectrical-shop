@@ -801,7 +801,7 @@ function renderGuideProducts(cat) {
   $('products-title').textContent = need && need.id !== 'all'
     ? `Good options for ${need.label.toLowerCase()}`
     : `${cat.name}`;
-  $('products-lead').textContent = 'Pick one to see more details. You can narrow the list if you want.';
+  $('products-lead').textContent = 'Step 3 of 4 · Tap one to view.';
 
   // Build brand options from available products in this branch
   renderBrandFilters(cat);
@@ -1253,7 +1253,7 @@ function renderCart() {
           <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 5h2l2.1 9.2a2 2 0 002 1.6h7.9a2 2 0 001.9-1.4L21 8H7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></svg>
         </div>
         <h3 class="cart-empty-title">Your cart is empty</h3>
-        <p class="cart-empty-text">When you find something you like, it will appear here.</p>
+        <p class="cart-empty-text">Add a product to get started.</p>
         <button class="btn btn-primary" id="cart-empty-shop">Start shopping</button>
       </div>
     `;
@@ -1601,20 +1601,24 @@ function handleSearch(query) {
 }
 
 /* ============================================
-   MOBILE MENU
+   SIDEBAR DRAWER (hamburger menu)
    ============================================ */
 function openMobileMenu() {
-  $('mobile-menu').classList.add('open');
-  $('mobile-menu').setAttribute('aria-hidden', 'false');
+  $('nav-drawer').classList.add('open');
+  $('nav-drawer').setAttribute('aria-hidden', 'false');
+  $('nav-drawer-backdrop').classList.add('open');
   $('menu-toggle').setAttribute('aria-expanded', 'true');
+  document.body.classList.add('no-scroll');
 }
 function closeMobileMenu() {
-  $('mobile-menu').classList.remove('open');
-  $('mobile-menu').setAttribute('aria-hidden', 'true');
+  $('nav-drawer').classList.remove('open');
+  $('nav-drawer').setAttribute('aria-hidden', 'true');
+  $('nav-drawer-backdrop').classList.remove('open');
   $('menu-toggle').setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('no-scroll');
 }
 function toggleMobileMenu() {
-  if ($('mobile-menu').classList.contains('open')) closeMobileMenu(); else openMobileMenu();
+  if ($('nav-drawer').classList.contains('open')) closeMobileMenu(); else openMobileMenu();
 }
 
 /* ============================================
@@ -1649,11 +1653,18 @@ function bindEvents() {
     });
   });
 
-  // Mobile nav
-  $$('.mobile-nav-link').forEach(btn => {
+  // Sidebar drawer nav
+  $$('.nav-drawer-link').forEach(btn => {
     btn.addEventListener('click', () => {
+      closeMobileMenu();
       handleRoute(btn.dataset.route);
     });
+  });
+  $('nav-drawer-close').addEventListener('click', closeMobileMenu);
+  $('nav-drawer-backdrop').addEventListener('click', closeMobileMenu);
+  $('nav-drawer-admin').addEventListener('click', () => {
+    closeMobileMenu();
+    if (window.BTechAdmin) window.BTechAdmin.openLogin();
   });
 
   // Footer links with data-route
@@ -1857,18 +1868,9 @@ function bindEvents() {
       if ($('product-modal').classList.contains('open')) { closeQuickView(); return; }
       if ($('cart-drawer').classList.contains('open')) { closeCart(); return; }
       if ($('search-panel').classList.contains('open')) { closeSearch(); return; }
-      if ($('mobile-menu').classList.contains('open')) { closeMobileMenu(); return; }
+      if ($('nav-drawer').classList.contains('open')) { closeMobileMenu(); return; }
       if ($('filters-panel').classList.contains('open')) { closeFilters(); return; }
     }
-  });
-
-  // Close mobile menu on outside click (header area)
-  document.addEventListener('click', (e) => {
-    const menu = $('mobile-menu');
-    const toggle = $('menu-toggle');
-    if (!menu.classList.contains('open')) return;
-    if (menu.contains(e.target) || toggle.contains(e.target)) return;
-    closeMobileMenu();
   });
 
   // Sticky header shadow on scroll (subtle)
@@ -1939,6 +1941,7 @@ window.BTechStore = {
   formatPrice,
   escapeHtml,
   showView: (view) => showView(view),
+  closeMobileMenu,
   renderGuide: () => { if (state.view === 'guide') renderGuide(); }
 };
 

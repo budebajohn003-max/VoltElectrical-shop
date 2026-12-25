@@ -17,15 +17,15 @@
     <div class="container topbar-inner">
       <span class="topbar-item">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 7l-8.5 8.5-4-4L3 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 7h4v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Fair prices, no surprises
+        Fair prices
       </span>
       <span class="topbar-item hide-mobile">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 12l2 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Genuine products &amp; warranty
+        Genuine &amp; warranty
       </span>
       <span class="topbar-item">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.15 10.81 19.79 19.79 0 01.1 2.14 2 2 0 012.09 0h3a2 2 0 012 1.72c.13 1 .37 1.98.72 2.92a2 2 0 01-.45 2.11L6.09 8a16 16 0 006.91 6.91l1.27-1.27a2 2 0 012.11-.45c.94.35 1.92.59 2.92.72A2 2 0 0122 16.92z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Need help? <a class="topbar-link" href="tel:+255700000000">+255 700 000 000</a>
+        <a class="topbar-link" href="tel:+255700000000">Help: +255 700 000 000</a>
       </span>
     </div>
   </div>
@@ -76,27 +76,36 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           </button>
         </label>
-        <p class="search-hint">Tip: type what you need in simple words. We'll help you find it.</p>
+        <p class="search-hint">Type what you need.</p>
         <div class="search-results" id="search-results" aria-live="polite"></div>
       </div>
     </div>
 
-    <!-- Mobile menu -->
-    <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
-      <nav class="mobile-menu-nav" aria-label="Mobile">
-        <button class="mobile-nav-link" data-route="home">Home</button>
-        <button class="mobile-nav-link" data-route="guide">Shop / Nunua</button>
-        <button class="mobile-nav-link" data-route="about">About B-Tech</button>
-        <button class="mobile-nav-link" data-route="support">Help &amp; Support</button>
-        <button class="mobile-nav-link" id="mobile-admin-btn" type="button">Admin login</button>
-      </nav>
-      <div class="mobile-menu-contact">
-        <p class="mobile-menu-label">Need help right now?</p>
-        <a class="mobile-menu-phone" href="tel:+255700000000">+255 700 000 000</a>
-        <p class="mobile-menu-note">We're happy to help you choose.</p>
-      </div>
-    </div>
   </header>
+
+  <!-- Sidebar drawer (hamburger menu) -->
+  <div class="drawer-backdrop" id="nav-drawer-backdrop" aria-hidden="true"></div>
+  <aside class="nav-drawer" id="nav-drawer" aria-hidden="true" aria-label="Main menu">
+    <div class="nav-drawer-head">
+      <span class="brand">
+        <span class="brand-mark brand-mark-sm" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14h7l-1 8 10-12h-7l0 0z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-name">B-Tech</span>
+      </span>
+      <button class="icon-btn" id="nav-drawer-close" type="button" aria-label="Close menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <nav class="nav-drawer-links" aria-label="Menu links">
+      <button class="nav-drawer-link" data-route="home" type="button">Home</button>
+      <button class="nav-drawer-link" data-route="guide" type="button">Shop</button>
+      <button class="nav-drawer-link" data-route="about" type="button">About</button>
+      <button class="nav-drawer-link" data-route="support" type="button">Help</button>
+      <button class="nav-drawer-link" id="nav-drawer-admin" type="button">Admin</button>
+    </nav>
+    <div class="nav-drawer-footer" id="nav-drawer-footer"></div>
+  </aside>
   <main id="main-content">
 
     <!-- ==================== HOME VIEW ==================== -->
@@ -109,15 +118,15 @@
               <span class="eyebrow-dot" aria-hidden="true"></span>
               Karibu &bull; Welcome to B-Tech
             </p>
-            <h1 class="hero-title">Find the right electronics, <span class="text-accent">without the stress.</span></h1>
-            <p class="hero-lead">Not sure what to buy? No problem. We'll guide you step by step to the right product &mdash; in plain language, at a fair price.</p>
+            <h1 class="hero-title">Shop electronics, <span class="text-accent">made simple.</span></h1>
+            <p class="hero-lead">Karibu! Pick what you need. We guide you, step by step.</p>
             <div class="hero-actions">
               <button class="btn btn-primary btn-lg" id="hero-start-guide">
                 <span>Help me choose</span>
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
               <button class="btn btn-secondary btn-lg" id="hero-browse-all">
-                Browse all products
+                Browse all
               </button>
             </div>
             <div class="hero-trust">
@@ -127,11 +136,11 @@
               </div>
               <div class="hero-trust-item">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7.5" cy="18" r="1.5" stroke="currentColor" stroke-width="1.6"/><circle cx="18.5" cy="18" r="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
-                <span>Delivery around Dar</span>
+                <span>Delivery in Dar</span>
               </div>
               <div class="hero-trust-item">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                <span>Friendly local support</span>
+                <span>Local support</span>
               </div>
             </div>
           </div>
@@ -181,8 +190,8 @@
         <div class="container">
           <div class="section-header section-header-center">
             <p class="eyebrow">Simple shopping</p>
-            <h2 class="section-title">Buying is easy. We'll guide you.</h2>
-            <p class="section-lead">No confusing menus. Just three calm steps to get what you need.</p>
+            <h2 class="section-title">3 easy steps</h2>
+            <p class="section-lead">Choose. Pick. Order.</p>
           </div>
           <div class="steps-grid">
             <div class="step-card">
@@ -190,24 +199,24 @@
               <div class="step-icon">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
               </div>
-              <h3 class="step-title">Tell us what you need</h3>
-              <p class="step-text">Pick a category or describe what you're looking for. Simple words are fine.</p>
+              <h3 class="step-title">Pick a category</h3>
+              <p class="step-text">Tap what you need.</p>
             </div>
             <div class="step-card">
               <div class="step-num">2</div>
               <div class="step-icon">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M9 14l2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </div>
-              <h3 class="step-title">Choose from a few good options</h3>
-              <p class="step-text">We show you the best matches &mdash; not hundreds of confusing choices.</p>
+              <h3 class="step-title">See good options</h3>
+              <p class="step-text">Only the right matches.</p>
             </div>
             <div class="step-card">
               <div class="step-num">3</div>
               <div class="step-icon">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22 11.08V12a10 10 0 11-5.93-9.14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M22 4L12 14.01l-3-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </div>
-              <h3 class="step-title">Order with confidence</h3>
-              <p class="step-text">Review your choice, confirm your details, and we'll take care of the rest.</p>
+              <h3 class="step-title">Order easily</h3>
+              <p class="step-text">Confirm and we deliver.</p>
             </div>
           </div>
         </div>
@@ -218,9 +227,9 @@
         <div class="container">
           <div class="section-header section-header-row">
             <div>
-              <p class="eyebrow">What are you looking for?</p>
+              <p class="eyebrow">Chagua / Choose</p>
               <h2 class="section-title">Start with a category</h2>
-              <p class="section-lead">Tap one option below. We'll show you the right products next.</p>
+              <p class="section-lead">Tap one to begin.</p>
             </div>
           </div>
           <div class="category-grid" id="home-category-grid">
@@ -236,7 +245,7 @@
             <div>
               <p class="eyebrow">Popular right now</p>
               <h2 class="section-title">Loved by our customers</h2>
-              <p class="section-lead">A few trusted favourites to get you started.</p>
+              <p class="section-lead">Popular right now.</p>
             </div>
             <button class="btn btn-ghost" id="home-see-all">
               See all products
@@ -257,21 +266,21 @@
               <img src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&q=80&auto=format&fit=crop" alt="A friendly shop assistant helping a customer" class="trust-image">
               <div class="trust-visual-note">
                 <p class="trust-visual-note-title">Real people, real help.</p>
-                <p class="trust-visual-note-text">Talk to us on WhatsApp or phone before you buy.</p>
+                <p class="trust-visual-note-text">Ask us on WhatsApp or phone.</p>
               </div>
             </div>
             <div class="trust-copy">
-              <p class="eyebrow">Why B-Tech Electronics</p>
-              <h2 class="section-title">A shop that makes things easy.</h2>
-              <p class="section-lead">We built B-Tech for everyone &mdash; including people buying electronics for the very first time. Clear prices, honest advice, and friendly support.</p>
+              <p class="eyebrow">Why B-Tech</p>
+              <h2 class="section-title">Shop with confidence</h2>
+              <p class="section-lead">Clear prices, genuine goods, real people to help.</p>
               <ul class="trust-list">
                 <li class="trust-list-item">
                   <span class="trust-list-icon">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                   </span>
                   <div>
-                    <p class="trust-list-title">Genuine products only</p>
-                    <p class="trust-list-text">Original items with warranty. No fakes, no surprises.</p>
+                    <p class="trust-list-title">100% genuine</p>
+                    <p class="trust-list-text">Warranty included.</p>
                   </div>
                 </li>
                 <li class="trust-list-item">
@@ -279,8 +288,8 @@
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                   </span>
                   <div>
-                    <p class="trust-list-title">Clear, fair prices</p>
-                    <p class="trust-list-text">The price you see is the price you pay. We explain everything.</p>
+                    <p class="trust-list-title">Fair prices</p>
+                    <p class="trust-list-text">No hidden charges.</p>
                   </div>
                 </li>
                 <li class="trust-list-item">
@@ -288,8 +297,8 @@
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                   </span>
                   <div>
-                    <p class="trust-list-title">Help in Swahili or English</p>
-                    <p class="trust-list-text">Talk to a real person who will guide you patiently.</p>
+                    <p class="trust-list-title">Swahili &amp; English</p>
+                    <p class="trust-list-text">Real help, anytime.</p>
                   </div>
                 </li>
                 <li class="trust-list-item">
@@ -297,8 +306,8 @@
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7h11v8H3zM14 10h4l3 3v2h-7v-5z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="7.5" cy="18" r="1.5" stroke="currentColor" stroke-width="1.6"/><circle cx="18.5" cy="18" r="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
                   </span>
                   <div>
-                    <p class="trust-list-title">Safe delivery &amp; easy pickup</p>
-                    <p class="trust-list-text">We deliver around Dar es Salaam, or you can pick up in store.</p>
+                    <p class="trust-list-title">Delivery or pickup</p>
+                    <p class="trust-list-text">Around Dar, or collect in store.</p>
                   </div>
                 </li>
               </ul>
@@ -311,16 +320,16 @@
       <div class="section section-accent">
         <div class="container cta-band">
           <div class="cta-band-copy">
-            <p class="eyebrow eyebrow-light">Not sure what to buy?</p>
-            <h2 class="section-title section-title-light">Let us help you pick the right one.</h2>
-            <p class="section-lead section-lead-light">Answer a few simple questions and we'll point you to the best option for your needs and budget.</p>
+            <p class="eyebrow eyebrow-light">Hitilafu? / Not sure?</p>
+            <h2 class="section-title section-title-light">Need help choosing?</h2>
+            <p class="section-lead section-lead-light">Answer 2 quick questions. We do the rest.</p>
           </div>
           <div class="cta-band-actions">
             <button class="btn btn-primary btn-lg btn-light-text" id="home-cta-guide">
-              Start the quick guide
+              Help me choose
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
             </button>
-            <p class="cta-band-note">Takes less than a minute</p>
+            <p class="cta-band-note">Under 1 minute</p>
           </div>
         </div>
       </div>
@@ -351,15 +360,15 @@
             <div class="guide-step" id="guide-step-category">
               <div class="guide-heading">
                 <p class="eyebrow">Step 1</p>
-                <h1 class="guide-title">What are you looking for today?</h1>
-                <p class="guide-lead">Choose one category. Don't worry &mdash; you can always go back and change it.</p>
+                <h1 class="guide-title">Chagua / What do you need?</h1>
+                <p class="guide-lead">Step 1 of 4 &middot; Tap one.</p>
               </div>
               <div class="guide-category-grid" id="guide-category-grid">
                 <!-- Rendered by JS -->
               </div>
               <div class="guide-help-note">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 7v5l3 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                <p><strong>Not sure?</strong> Pick the closest option &mdash; you can browse everything inside it.</p>
+                <p><strong>Not sure?</strong> Pick the closest one.</p>
               </div>
             </div>
 
@@ -368,7 +377,7 @@
               <div class="guide-heading">
                 <p class="eyebrow">Step 2</p>
                 <h1 class="guide-title" id="need-title">What will you use it for?</h1>
-                <p class="guide-lead" id="need-lead">This helps us show you the most suitable options.</p>
+                <p class="guide-lead" id="need-lead">Step 2 of 4 &middot; Pick your use.</p>
               </div>
               <div class="guide-need-grid" id="guide-need-grid">
                 <!-- Rendered by JS -->
@@ -380,8 +389,8 @@
               <div class="guide-heading guide-heading-row">
                 <div>
                   <p class="eyebrow">Step 3</p>
-                  <h1 class="guide-title" id="products-title">Here are good options for you</h1>
-                  <p class="guide-lead" id="products-lead">Pick one to see more details. You can filter to narrow it down.</p>
+                  <h1 class="guide-title" id="products-title">Your options</h1>
+                  <p class="guide-lead" id="products-lead">Step 3 of 4 &middot; Tap one to view.</p>
                 </div>
                 <div class="guide-selection-pill" id="guide-selection-pill">
                   <span id="guide-selection-text"></span>
@@ -442,7 +451,7 @@
                       </div>
                     </div>
                     <div class="filter-note">
-                      <p><strong>Tip:</strong> Fewer filters = more options. Start broad.</p>
+                      <p><strong>Tip:</strong> Start broad.</p>
                     </div>
                     <button class="btn btn-primary btn-block filters-apply" id="filters-apply" type="button">Show results</button>
                   </div>
@@ -521,8 +530,8 @@
               <!-- Checkout step 1: contact -->
               <div class="checkout-step" id="checkout-step-contact">
                 <p class="eyebrow">Step 1 of 3</p>
-                <h1 class="guide-title">How can we reach you?</h1>
-                <p class="guide-lead">Just the basics so we can confirm your order. We won't spam you.</p>
+                <h1 class="guide-title">Your contact</h1>
+                <p class="guide-lead">Step 1 of 3 &middot; Name and phone.</p>
                 <div class="form-card">
                   <div class="form-grid">
                     <label class="field">
@@ -533,7 +542,7 @@
                     <label class="field">
                       <span class="field-label">Phone number <span class="field-req">*</span></span>
                       <input class="field-input" id="ck-phone" type="tel" autocomplete="tel" placeholder="e.g. 07XX XXX XXX" required>
-                      <span class="field-hint">We'll call or WhatsApp to confirm.</span>
+                      <span class="field-hint">We'll call to confirm.</span>
                       <span class="field-error" id="err-phone" aria-live="polite"></span>
                     </label>
                   </div>
@@ -549,8 +558,8 @@
               <!-- Checkout step 2: delivery -->
               <div class="checkout-step" id="checkout-step-delivery" hidden>
                 <p class="eyebrow">Step 2 of 3</p>
-                <h1 class="guide-title">How would you like to get your order?</h1>
-                <p class="guide-lead">Choose the option that's most convenient for you.</p>
+                <h1 class="guide-title">Delivery or pickup</h1>
+                <p class="guide-lead">Step 2 of 3 &middot; Pick one.</p>
                 <div class="form-card">
                   <div class="choice-cards" id="delivery-choices">
                     <label class="choice-card">
@@ -587,7 +596,7 @@
                     <label class="field">
                       <span class="field-label">Delivery area / address <span class="field-req">*</span></span>
                       <input class="field-input" id="ck-address" type="text" autocomplete="street-address" placeholder="e.g. Sinza, near Shekilango bus stop">
-                      <span class="field-hint">A landmark or area name is enough. We'll confirm by phone.</span>
+                      <span class="field-hint">Area or landmark is enough.</span>
                       <span class="field-error" id="err-address" aria-live="polite"></span>
                     </label>
                   </div>
@@ -608,8 +617,8 @@
               <!-- Checkout step 3: payment & confirm -->
               <div class="checkout-step" id="checkout-step-payment" hidden>
                 <p class="eyebrow">Step 3 of 3</p>
-                <h1 class="guide-title">How would you like to pay?</h1>
-                <p class="guide-lead">Choose a payment method. You can confirm everything before placing the order.</p>
+                <h1 class="guide-title">Payment</h1>
+                <p class="guide-lead">Step 3 of 3 &middot; Confirm and order.</p>
                 <div class="form-card">
                   <div class="choice-cards choice-cards-compact" id="payment-choices">
                     <label class="choice-card">
@@ -650,7 +659,7 @@
 
                   <p class="checkout-reassurance">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" style="vertical-align:-3px"><path d="M12 22s8-4 8-10V7l-8-4-8 4v5c0 6 8 10 8 10z" stroke="currentColor" stroke-width="1.6"/><path d="M9 12l2 2 4-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-                    Your details are only used to process this order. No account needed.
+                    No account needed. Your details stay private.
                   </p>
 
                   <div class="form-actions form-actions-split">
@@ -692,7 +701,7 @@
               </div>
               <div class="summary-help">
                 <p class="summary-help-title">Need help ordering?</p>
-                <p class="summary-help-text">Call or WhatsApp us and we'll place the order with you.</p>
+                <p class="summary-help-text">Call us and we'll help you order.</p>
                 <a class="summary-help-phone" href="tel:+255700000000">+255 700 000 000</a>
               </div>
             </aside>
@@ -737,9 +746,9 @@
         <div class="container about-layout">
           <div class="about-copy">
             <p class="eyebrow">About B-Tech Electronics</p>
-            <h1 class="guide-title">Electronics shopping, made friendly.</h1>
-            <p class="guide-lead">B-Tech Electronics is a local electronics shop built around one simple idea: everyone deserves a clear, honest, and easy shopping experience &mdash; whether you're a tech expert or buying your very first phone.</p>
-            <p class="about-text">We carefully select genuine products, price them fairly, and explain them in plain language. When you need help, you'll talk to a real person who cares about getting you the right thing &mdash; not the most expensive thing.</p>
+            <h1 class="guide-title">Karibu B-Tech</h1>
+            <p class="guide-lead">Local electronics shop. Clear prices, honest help, genuine products.</p>
+            <p class="about-text">Genuine products, fair prices, and real people ready to help.</p>
             <div class="about-points">
               <div class="about-point">
                 <span class="about-point-num">2,400+</span>
@@ -772,8 +781,8 @@
         <div class="container support-layout">
           <div class="support-intro">
             <p class="eyebrow">Help &amp; Support</p>
-            <h1 class="guide-title">We're here to help.</h1>
-            <p class="guide-lead">Have a question before you buy? Need help choosing? Want to check on an order? Reach out &mdash; we're real people and we're happy to assist.</p>
+            <h1 class="guide-title">Need help?</h1>
+            <p class="guide-lead">Call or WhatsApp us. We reply fast.</p>
             <div class="support-channels">
               <a class="support-channel" href="tel:+255700000000">
                 <span class="support-channel-icon">
@@ -790,7 +799,7 @@
                 </span>
                 <span>
                   <span class="support-channel-title">WhatsApp</span>
-                  <span class="support-channel-text">Chat with us in Swahili or English</span>
+                  <span class="support-channel-text">Swahili or English</span>
                 </span>
               </a>
               <div class="support-channel">
@@ -819,23 +828,23 @@
             <div class="faq-list">
               <details class="faq-item">
                 <summary class="faq-question">Are your products original? <span class="faq-chevron" aria-hidden="true"></span></summary>
-                <div class="faq-answer"><p>Yes. We only sell genuine, original products with manufacturer warranty. If you ever have a concern, we'll sort it out.</p></div>
+                <div class="faq-answer"><p>Yes. Genuine products with warranty.</p></div>
               </details>
               <details class="faq-item">
                 <summary class="faq-question">How does delivery work? <span class="faq-chevron" aria-hidden="true"></span></summary>
-                <div class="faq-answer"><p>We deliver within Dar es Salaam for a small fee (TSh 10,000). After you place your order, we call to confirm the time and location. You can also pick up from our shop for free.</p></div>
+                <div class="faq-answer"><p>Dar es Salaam: TSh 10,000. Shop pickup: free.</p></div>
               </details>
               <details class="faq-item">
                 <summary class="faq-question">Can I pay when I receive the product? <span class="faq-chevron" aria-hidden="true"></span></summary>
-                <div class="faq-answer"><p>Yes. You can pay cash or mobile money on delivery or at pickup. This is our most popular option.</p></div>
+                <div class="faq-answer"><p>Yes — cash or mobile money.</p></div>
               </details>
               <details class="faq-item">
                 <summary class="faq-question">What if I don't know which product to choose? <span class="faq-chevron" aria-hidden="true"></span></summary>
-                <div class="faq-answer"><p>That's exactly why we built our shopping guide. Click "Help me choose" and we'll walk you through it. You can also call or WhatsApp us and we'll recommend something based on your needs and budget.</p></div>
+                <div class="faq-answer"><p>Tap "Help me choose" — 2 quick questions.</p></div>
               </details>
               <details class="faq-item">
                 <summary class="faq-question">Do you offer warranty? <span class="faq-chevron" aria-hidden="true"></span></summary>
-                <div class="faq-answer"><p>Yes. All our products come with a warranty. The duration depends on the product and brand &mdash; we explain it clearly before you buy.</p></div>
+                <div class="faq-answer"><p>Yes. Warranty explained before you buy.</p></div>
               </details>
             </div>
           </div>
@@ -889,7 +898,7 @@
           <span>Total</span>
           <span class="cart-total-value" id="cart-total">TSh 0</span>
         </div>
-        <p class="cart-footer-note">Delivery fee calculated at checkout. You can review everything before placing your order.</p>
+        <p class="cart-footer-note">Delivery fee shown at checkout.</p>
         <button class="btn btn-primary btn-block btn-lg" id="cart-checkout-btn">Go to checkout</button>
         <button class="btn btn-ghost btn-block" id="cart-continue-btn">Continue shopping</button>
       </div>
@@ -905,6 +914,36 @@
       </button>
       <div class="modal-body" id="modal-body">
         <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Customer login / sign up modal -->
+  <div class="modal" id="auth-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-overlay" id="auth-overlay"></div>
+    <div class="modal-panel auth-panel">
+      <button class="modal-close" id="auth-close" type="button" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <div class="modal-body">
+        <h2 class="modal-name" id="auth-modal-title">Log in</h2>
+        <form id="auth-form" class="admin-form" novalidate>
+          <label class="field" id="auth-name-field" hidden>
+            <span class="field-label">Name</span>
+            <input class="field-input" id="auth-name" type="text" autocomplete="name" placeholder="Your name">
+          </label>
+          <label class="field">
+            <span class="field-label">Email</span>
+            <input class="field-input" id="auth-email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          </label>
+          <label class="field">
+            <span class="field-label">Password</span>
+            <input class="field-input" id="auth-password" type="password" autocomplete="current-password" placeholder="At least 6 characters" required>
+          </label>
+          <p class="field-error" id="auth-error" role="alert"></p>
+          <button class="btn btn-primary btn-block" id="auth-submit" type="submit">Log in</button>
+        </form>
+        <p class="auth-switch" id="auth-switch"></p>
       </div>
     </div>
   </div>
@@ -1047,6 +1086,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="app.js"></script>
+  <script src="auth.js"></script>
   <script src="admin.js"></script>
 </body>
 </html>

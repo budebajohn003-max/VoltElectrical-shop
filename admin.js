@@ -576,11 +576,7 @@
     if (!store()) return;
     if (admin.session && admin.session.mode === 'supabase') loadLiveCatalog();
     $('admin-open-btn').addEventListener('click', openAdminEntry);
-    $('mobile-admin-btn').addEventListener('click', () => {
-      document.getElementById('mobile-menu').classList.remove('open');
-      document.getElementById('mobile-menu').setAttribute('aria-hidden', 'true');
-      openAdminEntry();
-    });
+
     $('footer-admin-btn').addEventListener('click', openAdminEntry);
     $('admin-view-shop').addEventListener('click', () => store().showView('home'));
     $('admin-logout').addEventListener('click', logout);
