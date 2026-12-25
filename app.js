@@ -852,7 +852,7 @@ function applyProductFilters() {
   renderActiveFilterChips();
 }
 
-function renderProductGrid(items) {
+function renderProductGrid(items, append = false) {
   const grid = $('product-grid');
   const empty = $('empty-state');
   const more = $('products-more');
@@ -869,20 +869,30 @@ function renderProductGrid(items) {
   }
 
   empty.hidden = true;
-  const shown = items.slice(0, state.guide.visible);
-  grid.innerHTML = shown.map(productCardHTML).join('');
-  bindProductCardEvents(grid);
+  const start = append ? Math.max(0, state.guide.visible - PRODUCT_PAGE) : 0;
+  const shownCount = Math.min(items.length, state.guide.visible);
+  const chunk = items.slice(start, shownCount);
 
-  const remaining = items.length - shown.length;
+  if (append) {
+    const temp = document.createElement('div');
+    temp.innerHTML = chunk.map(productCardHTML).join('');
+    bindProductCardEvents(temp);
+    while (temp.firstChild) grid.appendChild(temp.firstChild);
+  } else {
+    grid.innerHTML = chunk.map(productCardHTML).join('');
+    bindProductCardEvents(grid);
+  }
+
+  const remaining = items.length - shownCount;
   if (remaining > 0) {
     more.hidden = false;
     more.innerHTML = `
       <button class="products-more-btn" id="products-more-btn" type="button">Show more products</button>
-      <p class="products-more-meta">Showing ${shown.length} of ${items.length} · ${remaining} more available</p>
+      <p class="products-more-meta">Showing ${shownCount} of ${items.length} · ${remaining} more available</p>
     `;
     $('products-more-btn').addEventListener('click', () => {
       state.guide.visible += PRODUCT_PAGE;
-      renderProductGrid(items);
+      renderProductGrid(items, true);
     });
   } else {
     more.hidden = true;
