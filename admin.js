@@ -574,6 +574,7 @@
   /* ---------------- Wiring ---------------- */
   function init() {
     if (!store()) return;
+    if (admin.session && admin.session.mode === 'supabase') loadLiveCatalog();
     $('admin-open-btn').addEventListener('click', openAdminEntry);
     $('mobile-admin-btn').addEventListener('click', () => {
       document.getElementById('mobile-menu').classList.remove('open');
