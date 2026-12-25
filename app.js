@@ -430,6 +430,7 @@ const PRODUCTS = [
    STATE
    ============================================ */
 const state = {
+  catalog: loadLocalCatalog(),
   view: 'home',
   guide: {
     step: 'category', // category | need | products
@@ -473,6 +474,37 @@ function loadCart() {
     return [];
   }
 }
+function loadLocalCatalog() {
+  try {
+    const raw = localStorage.getItem('btech_catalog');
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) && parsed.length ? parsed : PRODUCTS;
+  } catch {
+    return PRODUCTS;
+  }
+}
+function getCatalog() { return state.catalog; }
+function setCatalog(items, persist = false) {
+  if (!Array.isArray(items)) return;
+  state.catalog = items;
+  if (persist) {
+    try { localStorage.setItem('btech_catalog', JSON.stringify(items)); } catch { /* ignore */ }
+  }
+  renderHome();
+  renderCart();
+  updateCartCount();
+  if (state.view === 'guide') renderGuide();
+  if (state.view === 'product' && state.product.id) renderProductDetail(getProductById(state.product.id));
+  if (state.view === 'search') handleSearch($('global-search').value);
+}
+function loadLocalOrders() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('btech_orders') || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 function loadDensity() {
   try {
     return localStorage.getItem('btech_density') === 'comfortable' ? 'comfortable' : 'compact';
@@ -508,7 +540,7 @@ function saveCart() {
 function formatPrice(amount) {
   return 'TSh ' + Number(amount).toLocaleString('en-US');
 }
-function getProductById(id) { return PRODUCTS.find(p => p.id === id); }
+function getProductById(id) { return getCatalog().find(p => p.id === id); }
 function getCategoryById(id) { return CATEGORIES.find(c => c.id === id); }
 function cartCount() { return state.cart.reduce((sum, i) => sum + i.qty, 0); }
 function cartSubtotal() {
@@ -780,7 +812,7 @@ function renderGuideProducts(cat) {
 
 function renderBrandFilters(cat) {
   const needId = state.guide.needId;
-  let pool = PRODUCTS.filter(p => p.category === cat.id);
+  let pool = getCatalog().filter(p => p.category === cat.id);
   if (needId && needId !== 'all') {
     pool = pool.filter(p => p.subcategory === needId || p.subcategory === 'all');
   }
@@ -814,7 +846,7 @@ function renderBrandFilters(cat) {
 
 function getFilteredProducts() {
   const { categoryId, needId, filters, sort } = state.guide;
-  let items = PRODUCTS.filter(p => p.category === categoryId);
+  let items = getCatalog().filter(p => p.category === categoryId);
 
   if (needId && needId !== 'all') {
     items = items.filter(p => p.subcategory === needId || p.subcategory === 'all');
@@ -963,7 +995,7 @@ function productCardHTML(p) {
         <p class="product-note">${escapeHtml(p.note)}</p>
         <div class="product-meta-row">
           <span class="product-price">${formatPrice(p.price)}</span>
-          <span class="product-stock">In stock</span>
+          <span class="product-stock">${p.inStock === false || (typeof p.stock === 'number' && p.stock <= 0) ? 'Out of stock' : 'In stock'}</span>
         </div>
         <div class="product-actions">
           <button class="btn btn-primary btn-add-cart" data-add-cart="${p.id}">Add to cart</button>
@@ -1025,7 +1057,7 @@ function renderProductDetail(p) {
       <h1 class="product-detail-name">${escapeHtml(p.name)}</h1>
       <div class="product-detail-price-row">
         <span class="product-detail-price">${formatPrice(p.price)}</span>
-        <span class="product-detail-stock">In stock</span>
+        <span class="product-detail-stock">${p.inStock === false || (typeof p.stock === 'number' && p.stock <= 0) ? 'Currently out of stock' : 'In stock'}</span>
       </div>
       <p class="product-detail-desc">${escapeHtml(p.description)}</p>
 
@@ -1089,10 +1121,10 @@ function renderProductDetail(p) {
 
 function renderRelatedProducts(product) {
   const grid = $('related-grid');
-  const related = PRODUCTS
+  const related = getCatalog()
     .filter(p => p.category === product.category && p.id !== product.id)
     .slice(0, 4);
-  const items = related.length > 0 ? related : PRODUCTS.filter(p => p.id !== product.id).slice(0, 4);
+  const items = related.length > 0 ? related : getCatalog().filter(p => p.id !== product.id).slice(0, 4);
   grid.innerHTML = items.map(productCardHTML).join('');
   bindProductCardEvents(grid);
 }
@@ -1452,8 +1484,16 @@ function handlePlaceOrder() {
   };
   state.lastOrder = order;
 
-  // Persist last order locally (demo) and clear cart
-  try { localStorage.setItem('btech_last_order', JSON.stringify(order)); } catch {}
+  // Persist orders locally for the admin dashboard and clear cart
+  try {
+    localStorage.setItem('btech_last_order', JSON.stringify(order));
+    const orders = loadLocalOrders();
+    orders.unshift(order);
+    localStorage.setItem('btech_orders', JSON.stringify(orders.slice(0, 100)));
+  } catch {}
+  if (window.BTechAdmin && typeof window.BTechAdmin.refreshOrders === 'function') {
+    window.BTechAdmin.refreshOrders();
+  }
   state.cart = [];
   saveCart();
   updateCartCount();
@@ -1523,7 +1563,7 @@ function handleSearch(query) {
   const container = $('search-results');
   if (!q) { container.innerHTML = ''; return; }
 
-  const matches = PRODUCTS.filter(p => {
+  const matches = getCatalog().filter(p => {
     const hay = `${p.name} ${p.category} ${p.brand} ${p.note} ${p.description} ${categoryLabel(p.category)}`.toLowerCase();
     return hay.includes(q);
   }).slice(0, 6);
@@ -1889,6 +1929,18 @@ function init() {
   // Default view
   showView('home', { instant: true, scroll: false });
 }
+
+window.BTechStore = {
+  getCatalog,
+  setCatalog,
+  getCategories: () => CATEGORIES,
+  getOrders: loadLocalOrders,
+  showToast,
+  formatPrice,
+  escapeHtml,
+  showView: (view) => showView(view),
+  renderGuide: () => { if (state.view === 'guide') renderGuide(); }
+};
 
 // Start
 if (document.readyState === 'loading') {

@@ -879,3 +879,93 @@ button.footer-link { cursor: pointer; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================================
+   Admin — compact, calm management UI
+   ============================================================================ */
+.admin-entry-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 10px; margin-right: 2px;
+  border: 1px solid #d3e4df; border-radius: 8px;
+  background: var(--teal-mist); color: var(--teal-dark);
+  font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  transition: all var(--transition);
+}
+.admin-entry-btn:hover { background: var(--teal-soft); border-color: #a8cfc4; }
+.admin-entry-btn svg { color: var(--teal); flex-shrink: 0; }
+
+.admin-wrap { padding: 20px 0 40px; }
+.admin-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.admin-top .section-title { font-size: 24px; }
+.admin-sub { font-size: 12.5px; color: var(--ink-muted); margin: 0; }
+.admin-top-actions { display: flex; align-items: center; gap: 6px; }
+.admin-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 16px; overflow-x: auto; }
+.admin-tab {
+  padding: 9px 15px; font-size: 13px; font-weight: 600; color: var(--ink-muted);
+  border-bottom: 2px solid transparent; white-space: nowrap; transition: all var(--transition);
+}
+.admin-tab:hover { color: var(--ink); }
+.admin-tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+.admin-card {
+  background: var(--white); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 16px; box-shadow: 0 2px 10px rgba(24,35,33,0.03);
+}
+.admin-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.admin-card-head h2 { font-size: 16px; font-weight: 700; }
+.admin-count { font-size: 11.5px; font-weight: 700; color: var(--teal); background: var(--teal-mist); padding: 2px 7px; border-radius: 999px; margin-left: 5px; vertical-align: middle; }
+.admin-muted { font-size: 12.5px; color: var(--ink-muted); line-height: 1.55; }
+.admin-tools { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.admin-tools .field-input { max-width: 400px; min-height: 38px; font-size: 13px; }
+.admin-quick-links { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.admin-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.admin-stat { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 13px 14px; display: flex; flex-direction: column; gap: 3px; }
+.admin-stat span { font-size: 11.5px; color: var(--ink-muted); }
+.admin-stat strong { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.admin-tablewrap { overflow-x: auto; border: 1px solid var(--line-light); border-radius: 9px; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; min-width: 620px; }
+.admin-table th { padding: 9px 11px; background: #f7f8f6; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); border-bottom: 1px solid var(--line); white-space: nowrap; }
+.admin-table td { padding: 8px 11px; border-bottom: 1px solid var(--line-light); vertical-align: middle; }
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table tbody tr:hover { background: #fafcfb; }
+.admin-thumb { width: 48px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line-light); background: #efece7; }
+.admin-subline { display: block; font-size: 11px; color: var(--ink-soft); margin-top: 1px; }
+.admin-stock { font-size: 12px; font-weight: 700; color: #2e7d5f; }
+.admin-stock.low { color: #c45444; }
+.admin-actions { display: flex; gap: 10px; white-space: nowrap; }
+.admin-link { font-size: 12.5px; font-weight: 600; color: var(--teal); text-decoration: underline; text-underline-offset: 2px; }
+.admin-link.danger { color: #c45444; }
+.admin-link:hover { opacity: 0.75; }
+.admin-empty { text-align: center; padding: 28px 12px; color: var(--ink-muted); }
+.admin-pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; }
+
+.admin-login-panel { width: min(420px, 100%); }
+.admin-editor-panel { width: min(620px, 100%); }
+.admin-login-hint { margin-top: 12px; padding: 10px 11px; background: var(--paper-warm); border-radius: 8px; font-size: 11.5px; line-height: 1.55; color: var(--ink-muted); }
+.admin-login-hint strong { color: var(--ink); }
+.admin-form { display: flex; flex-direction: column; gap: 11px; }
+.admin-form .field { display: flex; flex-direction: column; gap: 4px; }
+.admin-form .field-label { font-size: 12px; font-weight: 600; }
+.admin-form .field-error:empty { display: none; }
+.admin-form .field-error { font-size: 12px; color: #c45444; }
+.ap-upload-row { display: flex; gap: 8px; align-items: center; }
+.ap-upload-row .field-input { flex: 1; min-width: 0; min-height: 36px; font-size: 12.5px; }
+.ap-upload-btn { cursor: pointer; flex-shrink: 0; }
+.ap-preview { width: 96px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); background: #efece7; }
+.admin-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-muted); }
+.admin-check input { width: 16px; height: 16px; accent-color: var(--teal); }
+
+@media (max-width: 800px) {
+  .admin-entry-btn span { display: none; }
+  .admin-entry-btn { width: 34px; height: 34px; padding: 0; justify-content: center; }
+  .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .admin-wrap { padding: 14px 0 28px; }
+  .admin-card { padding: 12px; }
+  .admin-tools { flex-direction: column; align-items: stretch; }
+  .admin-tools .field-input { max-width: none; }
+  .admin-stats { gap: 8px; }
+  .admin-stat { padding: 10px; }
+  .admin-stat strong { font-size: 17px; }
+  .form-grid { grid-template-columns: 1fr; }
+}
