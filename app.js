@@ -14,10 +14,10 @@ const CATEGORIES = [
   {
     id: 'phones',
     name: 'Phones & Tablets',
-    description: 'Smartphones, tablets, and mobile devices for everyday life.',
+    description: 'Calls, WhatsApp & photos',
     icon: 'phone',
     needQuestion: 'What do you mainly need a phone or tablet for?',
-    needLead: 'Pick the option that sounds closest. This helps us show the right choices.',
+    needLead: 'Pick the closest one.',
     needs: [
       { id: 'everyday', label: 'Everyday calls & WhatsApp', desc: 'Simple, reliable, easy to use.', icon: 'chat' },
       { id: 'work', label: 'Work & business', desc: 'Good battery, storage, and speed.', icon: 'briefcase' },
@@ -28,10 +28,10 @@ const CATEGORIES = [
   {
     id: 'computers',
     name: 'Computers & Laptops',
-    description: 'Laptops and computers for home, school, and office.',
+    description: 'Study, work & home',
     icon: 'laptop',
     needQuestion: 'What will you use the computer for?',
-    needLead: "We'll narrow it down so you don't have to compare too many.",
+    needLead: 'Pick your use.',
     needs: [
       { id: 'school', label: 'School or home use', desc: 'For learning, browsing, and everyday tasks.', icon: 'book' },
       { id: 'work', label: 'Office & business', desc: 'For documents, email, and reliable work.', icon: 'briefcase' },
@@ -41,10 +41,10 @@ const CATEGORIES = [
   {
     id: 'tv',
     name: 'TVs & Audio',
-    description: 'Televisions, speakers, and sound systems for your home.',
+    description: 'Movies & family time',
     icon: 'tv',
     needQuestion: 'What are you looking for?',
-    needLead: 'Choose one option and we\'ll show you the best matches.',
+    needLead: 'Pick one.',
     needs: [
       { id: 'tv', label: 'A television', desc: 'For movies, news, and family time.', icon: 'tv' },
       { id: 'audio', label: 'Speakers or sound', desc: 'For music and better sound at home.', icon: 'speaker' },
@@ -54,10 +54,10 @@ const CATEGORIES = [
   {
     id: 'appliances',
     name: 'Home Appliances',
-    description: 'Fridges, cookers, fans, and other home essentials.',
+    description: 'Kitchen & cooling',
     icon: 'fridge',
     needQuestion: 'What do you need for your home?',
-    needLead: 'Pick a type of appliance to see suitable options.',
+    needLead: 'Pick your need.',
     needs: [
       { id: 'kitchen', label: 'Kitchen appliances', desc: 'Fridges, microwaves, kettles, cookers.', icon: 'kitchen' },
       { id: 'cooling', label: 'Cooling & comfort', desc: 'Fans and air comfort for your space.', icon: 'fan' },
@@ -67,10 +67,10 @@ const CATEGORIES = [
   {
     id: 'accessories',
     name: 'Accessories',
-    description: 'Chargers, cables, headphones, and useful extras.',
+    description: 'Power, audio & cables',
     icon: 'plug',
     needQuestion: 'What kind of accessory do you need?',
-    needLead: 'Small things that make a big difference.',
+    needLead: 'Pick your type.',
     needs: [
       { id: 'charging', label: 'Charging & power', desc: 'Chargers, cables, power banks.', icon: 'bolt' },
       { id: 'audio', label: 'Headphones & audio', desc: 'For music, calls, and listening.', icon: 'headphones' },
@@ -720,7 +720,7 @@ function renderGuide() {
   // Progress
   const stepNum = step === 'category' ? 1 : step === 'need' ? 2 : 3;
   const stepNames = { category: 'What do you need?', need: 'Narrow it down', products: 'Pick a product' };
-  $('guide-step-label').textContent = `Step ${stepNum} of 3`;
+  $('guide-step-label').textContent = `Step ${stepNum} of 4`;
   $('guide-step-name').textContent = stepNames[step];
   $('guide-progress-bar').style.width = stepNum === 1 ? '33%' : stepNum === 2 ? '66%' : '100%';
 
