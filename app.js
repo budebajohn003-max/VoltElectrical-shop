@@ -439,8 +439,10 @@ const state = {
       price: 'any',
       brand: 'any'
     },
-    sort: 'recommended'
+    sort: 'recommended',
+    visible: 24
   },
+  density: loadDensity(),
   product: {
     id: null,
     qty: 1
@@ -460,6 +462,8 @@ const state = {
 const $ = (id) => document.getElementById(id);
 const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
+const PRODUCT_PAGE = 24;
+
 function loadCart() {
   try {
     const raw = localStorage.getItem('btech_cart');
@@ -468,6 +472,32 @@ function loadCart() {
   } catch {
     return [];
   }
+}
+function loadDensity() {
+  try {
+    return localStorage.getItem('btech_density') === 'comfortable' ? 'comfortable' : 'compact';
+  } catch {
+    return 'compact';
+  }
+}
+function applyDensity() {
+  document.body.dataset.density = state.density;
+  const label = $('density-label');
+  if (label) label.textContent = state.density === 'compact' ? 'Compact' : 'Comfort';
+  const btn = $('density-toggle');
+  if (btn) btn.setAttribute('aria-label', state.density === 'compact' ? 'Switch to comfort view' : 'Switch to compact view');
+}
+function openFilters() {
+  $('filters-panel').classList.add('open');
+  $('filters-backdrop').classList.add('open');
+  $('filters-toggle').setAttribute('aria-expanded', 'true');
+  document.body.classList.add('no-scroll');
+}
+function closeFilters() {
+  $('filters-panel').classList.remove('open');
+  $('filters-backdrop').classList.remove('open');
+  $('filters-toggle').setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('no-scroll');
 }
 function isValidCartItem(item) {
   return item && typeof item.id === 'string' && typeof item.qty === 'number' && item.qty > 0;
@@ -817,9 +847,15 @@ function getFilteredProducts() {
 }
 
 function applyProductFilters() {
-  const items = getFilteredProducts();
+  state.guide.visible = PRODUCT_PAGE;
+  renderProductGrid(getFilteredProducts());
+  renderActiveFilterChips();
+}
+
+function renderProductGrid(items) {
   const grid = $('product-grid');
   const empty = $('empty-state');
+  const more = $('products-more');
   const count = $('products-count');
 
   count.textContent = items.length === 1 ? '1 product' : `${items.length} products`;
@@ -827,13 +863,31 @@ function applyProductFilters() {
   if (items.length === 0) {
     grid.innerHTML = '';
     empty.hidden = false;
-  } else {
-    empty.hidden = true;
-    grid.innerHTML = items.map(productCardHTML).join('');
-    bindProductCardEvents(grid);
+    more.hidden = true;
+    more.innerHTML = '';
+    return;
   }
 
-  renderActiveFilterChips();
+  empty.hidden = true;
+  const shown = items.slice(0, state.guide.visible);
+  grid.innerHTML = shown.map(productCardHTML).join('');
+  bindProductCardEvents(grid);
+
+  const remaining = items.length - shown.length;
+  if (remaining > 0) {
+    more.hidden = false;
+    more.innerHTML = `
+      <button class="products-more-btn" id="products-more-btn" type="button">Show more products</button>
+      <p class="products-more-meta">Showing ${shown.length} of ${items.length} · ${remaining} more available</p>
+    `;
+    $('products-more-btn').addEventListener('click', () => {
+      state.guide.visible += PRODUCT_PAGE;
+      renderProductGrid(items);
+    });
+  } else {
+    more.hidden = true;
+    more.innerHTML = '';
+  }
 }
 
 function renderActiveFilterChips() {
@@ -1619,6 +1673,15 @@ function bindEvents() {
   });
   $('filters-clear').addEventListener('click', clearAllFilters);
   $('empty-clear-filters').addEventListener('click', clearAllFilters);
+  $('filters-toggle').addEventListener('click', openFilters);
+  $('filters-close').addEventListener('click', closeFilters);
+  $('filters-apply').addEventListener('click', closeFilters);
+  $('filters-backdrop').addEventListener('click', closeFilters);
+  $('density-toggle').addEventListener('click', () => {
+    state.density = state.density === 'compact' ? 'comfortable' : 'compact';
+    try { localStorage.setItem('btech_density', state.density); } catch { /* ignore */ }
+    applyDensity();
+  });
 
   // Product detail back
   $('product-back-btn').addEventListener('click', () => {
@@ -1745,6 +1808,7 @@ function bindEvents() {
       if ($('cart-drawer').classList.contains('open')) { closeCart(); return; }
       if ($('search-panel').classList.contains('open')) { closeSearch(); return; }
       if ($('mobile-menu').classList.contains('open')) { closeMobileMenu(); return; }
+      if ($('filters-panel').classList.contains('open')) { closeFilters(); return; }
     }
   });
 
@@ -1785,6 +1849,7 @@ function init() {
   if (yearEl) yearEl.textContent = String(new Date().getFullYear());
 
   // Initial renders
+  applyDensity();
   renderHome();
   renderCart();
   updateCartCount();
