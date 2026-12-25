@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>VoltMart | Electrical appliances</title>
+    <title>B-Tech-Electronics | Electrical appliances</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         /* ===== CSS Variables ===== */
@@ -782,7 +782,7 @@
 
     <!-- ===== NAVIGATION ===== -->
     <header class="wrap nav">
-        <div class="brand">Volt<i>Mart</i></div>
+        <div class="brand">B-Tech<i>-Electronics</i></div>
         <nav class="links">
             <button onclick="go('home')">Home</button>
             <button onclick="go('products')">Shop</button>
@@ -805,7 +805,7 @@
     <div class="drawer-backdrop" id="drawerBackdrop" onclick="closeMobileMenu()"></div>
     <aside class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
         <div class="drawer-head">
-            <div class="brand">Volt<i>Mart</i></div>
+            <div class="brand">B-Tech<i>-Electronics</i></div>
             <button class="drawer-close" type="button" onclick="closeMobileMenu()" aria-label="Close menu">×</button>
         </div>
         <div class="drawer-search">
@@ -1090,7 +1090,7 @@
         <section id="admin" class="view">
             <div class="dash">
                 <aside class="side">
-                    <h3>⚡ VoltMart Admin</h3>
+                    <h3>⚡ B-Tech-Electronics Admin</h3>
                     <button class="active" data-section="Dashboard" onclick="adminUI('Dashboard',this)">▦ Dashboard</button>
                     <button data-section="Products" onclick="adminUI('Products',this)">◫ Products</button>
                     <button data-section="Categories" onclick="adminUI('Categories',this)">▤ Categories</button>
@@ -1125,9 +1125,9 @@
     <footer class="footer">
         <div class="wrap foot">
             <div>
-                <div class="brand" style="color:#fff;">Volt<i>Mart</i></div>
+                <div class="brand" style="color:#fff;">B-Tech<i>-Electronics</i></div>
                 <p>Dependable electrical and household essentials, delivered with care.</p>
-                <p style="font-size:13px;opacity:0.6;">© 2026 VoltMart. All rights reserved.</p>
+                <p style="font-size:13px;opacity:0.6;">© 2026 B-Tech-Electronics. All rights reserved.</p>
             </div>
             <div>
                 <b>Shop</b>
@@ -1349,7 +1349,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
                 <p id="authMessage" class="muted" style="color:var(--r);"></p>
                 <button class="btn" id="authSubmitBtn" onclick="submitAuth('${mode}')">${isSignup ? 'Create account' : 'Sign in'}</button>
                 <p style="margin-top:10px;">
-                    ${isSignup ? 'Already have an account? <button class="text" onclick="authCard(\'signin\')">Log in</button>' : 'New to VoltMart? <button class="text" onclick="authCard(\'signup\')">Sign up</button>'}
+                    ${isSignup ? 'Already have an account? <button class="text" onclick="authCard(\'signin\')">Log in</button>' : 'New to B-Tech-Electronics? <button class="text" onclick="authCard(\'signup\')">Sign up</button>'}
                 </p>
             `);
         }
@@ -2135,7 +2135,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
                     container.innerHTML = `
                         <h1>Store settings</h1>
                         <div class="panel">
-                            <div class="field"><label>Store name <input id="storeName" value="VoltMart"></label></div>
+                            <div class="field"><label>Store name <input id="storeName" value="B-Tech-Electronics"></label></div>
                             <div class="field"><label>Default delivery fee <input id="deliveryFeeSetting" value="5000"></label></div>
                             <div class="field"><label>Currency <input value="TSh" readonly></label></div>
                             <button class="btn" onclick="showToast('Settings saved!','success')">Save settings</button>
@@ -2379,7 +2379,7 @@ const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
                 if (e.key === 'Escape') closeModal();
             });
 
-            console.log('⚡ VoltMart initialized successfully!');
+            console.log('⚡ B-Tech-Electronics initialized successfully!');
             console.log(`📦 ${products.length} products loaded`);
             console.log(`🛒 ${cart.length} items in cart`);
             console.log(`📋 ${orders.length} orders placed`);
