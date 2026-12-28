@@ -383,7 +383,7 @@ const PRODUCTS = [
     subcategory: 'charging',
     brand: 'Oraimo',
     price: 75000,
-    image: 'https://images.unsplash.com/photo-1609592806596-b43bada2f4c2?w=900&q=80&auto=format&fit=crop',
+    image: 'https://images.unsplash.com/photo-1550985543-49bee3167284?auto=format&fit=crop&w=650&q=80',
     badge: 'Very useful',
     badgeClass: 'badge-teal',
     note: 'Keep your phone charged when power is out.',
@@ -512,9 +512,13 @@ function stockOf(p) {
   if (p.stock != null && p.stock !== '' && Number.isFinite(raw)) return Math.max(0, Math.floor(raw));
   return p.inStock === false ? 0 : 10;
 }
+const BROKEN_IMAGE_URLS = new Set([
+  'https://images.unsplash.com/photo-1609592806596-b43bada2f4c2?w=900&q=80&auto=format&fit=crop'
+]);
 function normalizeProduct(p) {
   const stock = stockOf(p);
-  const image = (p && typeof p.image === 'string' && p.image.trim()) ? p.image.trim() : FALLBACK_IMAGE;
+  const rawImage = (p && typeof p.image === 'string') ? p.image.trim() : '';
+  const image = (rawImage && !BROKEN_IMAGE_URLS.has(rawImage)) ? rawImage : FALLBACK_IMAGE;
   return { ...p, image, stock, inStock: p.inStock === false ? false : stock > 0 };
 }
 function loadLocalCatalog() {
@@ -710,7 +714,7 @@ function renderHome() {
     return `
     <article class="p-card" data-open-product="${p.id}" role="button" tabindex="0" aria-label="View ${escapeHtml(p.name)}">
       <div class="p-card-media">
-        <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}" loading="lazy">
+        <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
       </div>
       <div class="p-card-body">
         <p class="p-card-cat">${escapeHtml(categoryLabel(p.category))}</p>
@@ -761,7 +765,7 @@ function renderProductDetail(p) {
   wrap.innerHTML = `
     <div class="pd-simple">
       <div class="pd-simple-media">
-        <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}">
+        <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
       </div>
       <div class="pd-simple-info">
         <p class="pd-simple-cat">${escapeHtml(categoryLabel(p.category))}</p>
@@ -888,7 +892,7 @@ function renderCart() {
     if (!p) return '';
     return `
       <div class="cart-item">
-        <img class="cart-item-img" src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}">
+        <img class="cart-item-img" src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
         <div class="cart-item-body">
           <p class="cart-item-name">${escapeHtml(p.name)}</p>
           <p class="cart-item-meta">${formatPrice(p.price)} each</p>
@@ -1145,7 +1149,7 @@ function renderProductPopup(p) {
   const description = p.description || p.note || '';
   wrap.innerHTML = `
     <div class="product-popup-media">
-      <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}">
+      <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
     </div>
     <div class="product-popup-info">
       <div class="product-popup-meta">
@@ -1227,7 +1231,7 @@ function handleSearch(query) {
   }
   container.innerHTML = matches.map(p => `
     <button class="search-result-item" data-search-product="${p.id}" type="button">
-      <img class="search-result-thumb" src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="">
+      <img class="search-result-thumb" src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'">
       <span style="min-width:0;">
         <span class="search-result-name">${escapeHtml(p.name)}</span>
         <span class="search-result-meta">${escapeHtml(categoryLabel(p.category))}</span>

@@ -1652,8 +1652,8 @@ html[data-theme="dark"] #home-featured-grid .product-row .p-card { box-shadow: 0
    POPUP CARD — compact, fits without scrolling
    ============================================================================ */
 .product-popup-panel {
-  max-height: none;
-  overflow: hidden;
+  max-height: min(92vh, 700px);
+  overflow-y: auto;
   border-radius: 22px;
 }
 .product-popup-body {

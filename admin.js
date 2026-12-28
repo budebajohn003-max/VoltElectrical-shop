@@ -239,7 +239,7 @@
             <tbody>
               ${shown.length ? shown.map(p => `
                 <tr>
-                  <td><img class="admin-thumb" src="${esc(p.image || FALLBACK_IMAGE)}" alt="" loading="lazy"></td>
+                  <td><img class="admin-thumb" src="${esc(p.image || FALLBACK_IMAGE)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"></td>
                   <td><strong>${esc(p.name)}</strong><span class="admin-subline">${esc(p.brand || '')}</span></td>
                   <td>${esc(categoryName(p.category))}</td>
                   <td>${cash(p.price)}</td>
@@ -484,7 +484,7 @@
       const selected = String(admin.saleSelectedId || '') === String(p.id);
       return `
         <button class="sale-product-item${selected ? ' selected' : ''}" type="button" data-sale-product="${esc(p.id)}" role="option" aria-selected="${selected}">
-          <span class="sale-product-thumb"><img src="${esc(p.image || FALLBACK_IMAGE)}" alt="" loading="lazy"></span>
+          <span class="sale-product-thumb"><img src="${esc(p.image || FALLBACK_IMAGE)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}'"></span>
           <span class="sale-product-info">
             <strong>${esc(p.name || 'Product')}</strong>
             <small>${esc(categoryName(p.category || ''))}${p.brand ? ' · ' + esc(p.brand) : ''}${p.removed ? ' · Removed from shop' : ''}</small>
