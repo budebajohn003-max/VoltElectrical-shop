@@ -1366,8 +1366,8 @@
     @page { size: A4 portrait; margin: 14mm; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #182321; font-size: 11px; line-height: 1.45; }
-    .header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 2px solid #0b6b5a; padding-bottom: 10px; margin-bottom: 14px; }
-    .brand { font-size: 20px; font-weight: 700; color: #0b6b5a; margin: 0 0 2px; }
+    .header { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border-bottom: 2px solid #c45444; padding-bottom: 10px; margin-bottom: 14px; }
+    .brand { font-size: 20px; font-weight: 700; color: #c45444; margin: 0 0 2px; }
     .subtitle { margin: 0; color: #5a6a67; font-size: 11px; }
     .doc-title { margin: 10px 0 4px; font-size: 18px; font-weight: 700; color: #182321; }
     .doc-meta { text-align: right; font-size: 10.5px; color: #42524f; }
