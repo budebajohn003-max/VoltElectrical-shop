@@ -1,13 +1,11 @@
 /* ============================================================================
    B-TECH ELECTRONICS — Admin sign in & product control
-   Supabase-backed when online, with a working local admin fallback so staff can
-   always sign in and manage the catalog from this static storefront.
+   Admin access and every change (products, orders, sales) are stored in this
+   browser (localStorage), so staff can always sign in and manage the catalog.
    ============================================================================ */
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://oipejlnqmfcelghmhldi.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pcGVqbG5xbWZjZWxnaG1obGRpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcxMjk2NTEsImV4cCI6MjEwMjcwNTY1MX0.1V1Wd9sU3fD--vu5yeIK_WL_dMXsLw0gEnvLvYsa8o4';
   const CLOUDINARY_CLOUD_NAME = 'slsavbweslsavbwe';
   const CLOUDINARY_UPLOAD_PRESET = 'voltmart_products';
   const LOCAL_ADMIN = { email: 'admin@btech.co.tz', password: 'Admin@2026' };
@@ -33,9 +31,7 @@
     saleSelectedId: null,
     saleTab: 'picker',
     saleProductSearch: '',
-    saleCategoryFilter: 'all',
-    catalogMode: 'local',
-    categoryMap: {}
+    saleCategoryFilter: 'all'
   };
   const SALES_KEY = 'btech_sales';
 
@@ -73,23 +69,6 @@
     ? store().stockOf(p)
     : Math.max(0, Number(p && p.stock != null ? p.stock : (p && p.inStock === false ? 0 : 10)));
 
-  function syncStockToSupabase(ids) {
-    if (!(admin.session && admin.session.mode === 'supabase' && admin.catalogMode === 'supabase')) return;
-    const db = client();
-    if (!db) return;
-    (ids || []).forEach(id => {
-      const p = store().getCatalog().find(x => String(x.id) === String(id));
-      if (!p) return;
-      try {
-        db.from('products')
-          .update({ stock_quantity: stockCount(p), is_active: p.inStock !== false && stockCount(p) > 0 })
-          .eq('id', p.id)
-          .then(() => {})
-          .catch(() => {});
-      } catch (err) { /* inventory saved locally */ }
-    });
-  }
-
   function adjustCatalogStock(changes) {
     if (!Array.isArray(changes) || !changes.length) return;
     const ids = new Set(store().getCatalog().map(p => String(p.id)));
@@ -110,11 +89,6 @@
       if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s));
       else localStorage.removeItem(SESSION_KEY);
     } catch { /* ignore */ }
-  }
-  function client() {
-    return window.supabase && window.supabase.createClient
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
   }
   function withTimeout(promise, ms) {
     return Promise.race([
@@ -142,159 +116,31 @@
     else openLogin();
   }
   function logout() {
-    const db = client();
-    if (admin.session && admin.session.mode === 'supabase' && db) {
-      db.auth.signOut().catch(() => {});
-    }
     saveSession(null);
-    admin.catalogMode = 'local';
     toast('Logged out', 'Admin access closed.');
     store().showView('home');
   }
 
-  async function submitLogin(e) {
+  function submitLogin(e) {
     e.preventDefault();
     const email = $('admin-email').value.trim().toLowerCase();
     const password = $('admin-password').value;
     const err = $('admin-login-error');
-    const btn = $('admin-login-submit');
     err.textContent = '';
 
     if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Please enter a valid email address.'; return; }
     if (!password) { err.textContent = 'Please enter your password.'; return; }
 
-    btn.disabled = true;
-    btn.textContent = 'Signing in…';
-
     // Local demo account signs in immediately (no network round-trip).
     if (email === LOCAL_ADMIN.email && password === LOCAL_ADMIN.password) {
-      saveSession({ mode: 'local', email, name: 'Store Admin' });
-      admin.catalogMode = 'local';
+      saveSession({ email, name: 'Store Admin' });
       closeLogin();
       openPanel('products');
       toast('Welcome back', 'Signed in to local admin mode.');
-      btn.disabled = false;
-      btn.textContent = 'Sign in';
       return;
     }
 
-    const db = client();
-    let supabaseError = '';
-    if (db) {
-      try {
-        const result = await withTimeout(db.auth.signInWithPassword({ email, password }), 7000);
-        if (!result.error && result.data && result.data.user) {
-          const user = result.data.user;
-          let role = (user.user_metadata && user.user_metadata.role) || '';
-          let fullName = (user.user_metadata && user.user_metadata.full_name) || email;
-          const profile = await withTimeout(
-            db.from('profiles').select('role, full_name').eq('id', user.id).maybeSingle(),
-            6000
-          );
-          if (profile.data) {
-            role = profile.data.role || role;
-            fullName = profile.data.full_name || fullName;
-          }
-          if (String(role).toLowerCase() !== 'admin') {
-            err.textContent = 'This account is not an admin. Ask the owner to set role = admin for this account.';
-            btn.disabled = false;
-            btn.textContent = 'Sign in';
-            return;
-          }
-          saveSession({ mode: 'supabase', email, name: fullName });
-          await loadLiveCatalog();
-          closeLogin();
-          openPanel('products');
-          toast('Welcome back', 'Signed in with Supabase admin access.');
-          btn.disabled = false;
-          btn.textContent = 'Sign in';
-          return;
-        }
-        if (result.error && result.error.message && !/failed to fetch|network|timeout/i.test(result.error.message)) {
-          supabaseError = result.error.message;
-        }
-      } catch (networkErr) {
-        // Backend unreachable — try local admin account below.
-      }
-    }
-
-    if (email === LOCAL_ADMIN.email && password === LOCAL_ADMIN.password) {
-      saveSession({ mode: 'local', email, name: 'Store Admin' });
-      admin.catalogMode = 'local';
-      closeLogin();
-      openPanel('products');
-      toast('Welcome back', 'Signed in to local admin mode.');
-    } else {
-      err.textContent = supabaseError || 'Invalid email or password. Use your admin account or the local demo account shown below.';
-    }
-    btn.disabled = false;
-    btn.textContent = 'Sign in';
-  }
-
-  /* ---------------- Supabase catalog bridge ---------------- */
-  function mapCategory(name, id) {
-    const cats = store().getCategories();
-    const text = String(name || '').toLowerCase();
-    const found = cats.find(c => c.id === text || text.includes(c.id)) ||
-      cats.find(c => {
-        const label = c.name.toLowerCase();
-        return text && (label.includes(text.split(' ')[0]) || text.includes(label.split(' ')[0]));
-      });
-    if (found) return found.id;
-    const byId = admin.categoryMap[String(id)];
-    return byId && cats.some(c => c.id === byId) ? byId : 'accessories';
-  }
-
-  function rowToProduct(row, catName) {
-    const category = mapCategory(catName || (row.categories && row.categories.name), row.category_id);
-    const stock = Number(row.stock_quantity != null ? row.stock_quantity : 10);
-    return {
-      id: String(row.id),
-      name: row.name || 'Untitled product',
-      category,
-      subcategory: 'all',
-      brand: row.brand || 'B-Tech',
-      price: Number(row.price) || 0,
-      image: row.image_url || FALLBACK_IMAGE,
-      badge: row.badge || (row.is_featured ? 'Featured' : ''),
-      badgeClass: row.is_featured ? 'badge-teal' : '',
-      note: row.short_description || 'Quality checked and ready to use.',
-      description: row.description || 'A reliable choice from B-Tech Electronics, checked for quality and backed by our support team.',
-      features: Array.isArray(row.features) ? row.features : ['Genuine product', 'Checked before delivery', 'Warranty & support included'],
-      bestFor: [],
-      stock,
-      inStock: stock > 0
-    };
-  }
-
-  async function loadLiveCatalog() {
-    const db = client();
-    if (!db) { admin.catalogMode = 'local'; return; }
-    try {
-      const [catsRes, prodRes] = await Promise.all([
-        withTimeout(db.from('categories').select('id, name'), 7000),
-        withTimeout(db.from('products').select('id,name,price,stock_quantity,image_url,category_id,description,short_description,brand,badge,is_featured,is_active,categories(name)').order('created_at', { ascending: false }), 7000)
-      ]);
-      if (catsRes.error || prodRes.error || !prodRes.data || !prodRes.data.length) {
-        admin.catalogMode = 'local';
-        return;
-      }
-      admin.categoryMap = {};
-      (catsRes.data || []).forEach(c => {
-        const cats = store().getCategories();
-        const match = cats.find(x => String(c.name).toLowerCase().includes(x.id) || x.name.toLowerCase().includes(String(c.name).toLowerCase().split(' ')[0]));
-        if (match) admin.categoryMap[String(c.id)] = match.id;
-      });
-      const items = prodRes.data
-        .filter(r => r.is_active !== false)
-        .map(r => rowToProduct(r, r.categories && r.categories.name));
-      if (items.length) {
-        store().setCatalog(items, false);
-        admin.catalogMode = 'supabase';
-      }
-    } catch {
-      admin.catalogMode = 'local';
-    }
+    err.textContent = 'Invalid email or password. Use the local demo account shown below.';
   }
 
   /* ---------------- Admin panel ---------------- */
@@ -304,10 +150,7 @@
     document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.adminTab === admin.tab));
     const label = $('admin-session-label');
     if (label) {
-      const mode = admin.session.mode === 'supabase'
-        ? (admin.catalogMode === 'supabase' ? 'Live Supabase catalog' : 'Supabase account · local catalog')
-        : 'Local admin mode · changes saved in this browser';
-      label.textContent = `${admin.session.name || admin.session.email} · ${mode}`;
+      label.textContent = `${admin.session.name || admin.session.email} · Local admin mode · changes saved in this browser`;
     }
     store().showView('admin');
     renderPanel();
@@ -1747,10 +1590,6 @@
     return data.secure_url;
   }
 
-  function makeSlug(name) {
-    return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  }
-
   async function saveProduct(e) {
     e.preventDefault();
     const err = $('admin-product-error');
@@ -1800,43 +1639,11 @@
         inStock: $('ap-instock').checked && stock > 0
       };
 
-      const db = client();
-      let savedToSupabase = false;
-      if (admin.session && admin.session.mode === 'supabase' && admin.catalogMode === 'supabase' && db) {
-        try {
-          const catRes = await withTimeout(db.from('categories').select('id').ilike('name', `%${category}%`).maybeSingle(), 6000);
-          const row = {
-            name,
-            price,
-            stock_quantity: stock,
-            image_url: image,
-            is_active: product.inStock
-          };
-          if (catRes.data && catRes.data.id) row.category_id = catRes.data.id;
-          if (description) row.description = description;
-          if (note) row.short_description = note;
-          if (brand) row.brand = brand;
-          if (badge) row.badge = badge;
-          if (!id) {
-            row.sku = 'BT-' + Date.now();
-            row.slug = makeSlug(name) + '-' + Date.now().toString(36);
-          }
-          const res = id
-            ? await withTimeout(db.from('products').update(row).eq('id', id), 7000)
-            : await withTimeout(db.from('products').insert(row).select().single(), 7000);
-          if (res.error) throw res.error;
-          if (!id && res.data && res.data.id) product.id = String(res.data.id);
-          savedToSupabase = true;
-        } catch (dbErr) {
-          toast('Saved locally', 'Supabase did not accept the change (' + (dbErr.message || 'permission') + '), so it was saved in this browser.');
-        }
-      }
-
       const catalog = store().getCatalog().slice();
       const idx = catalog.findIndex(p => String(p.id) === String(product.id));
       if (idx >= 0) catalog[idx] = product;
       else catalog.unshift(product);
-      store().setCatalog(catalog, !savedToSupabase);
+      store().setCatalog(catalog, true);
 
       closeProductEditor();
       renderPanel();
@@ -1854,19 +1661,8 @@
     if (!product) return;
     if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
 
-    const db = client();
-    let removedOnline = false;
-    if (admin.session && admin.session.mode === 'supabase' && admin.catalogMode === 'supabase' && db) {
-      try {
-        const res = await withTimeout(db.from('products').delete().eq('id', id), 7000);
-        if (res.error) throw res.error;
-        removedOnline = true;
-      } catch (dbErr) {
-        toast('Removed locally', 'Supabase did not allow the delete (' + (dbErr.message || 'permission') + '); removed in this browser only.');
-      }
-    }
     const catalog = store().getCatalog().filter(p => String(p.id) !== String(id));
-    store().setCatalog(catalog, !removedOnline);
+    store().setCatalog(catalog, true);
     renderPanel();
     toast('Product deleted', `${product.name} was removed.`);
   }
@@ -1874,7 +1670,6 @@
   /* ---------------- Wiring ---------------- */
   function init() {
     if (!store()) return;
-    if (admin.session && admin.session.mode === 'supabase') loadLiveCatalog();
     const openBtn = $('admin-open-btn');
     if (openBtn) openBtn.addEventListener('click', openAdminEntry);
     const footerBtn = $('footer-admin-btn');
@@ -1953,7 +1748,7 @@
     });
   }
 
-  window.BTechAdmin = { init, openLogin: openAdminEntry, refreshOrders, syncStock: syncStockToSupabase };
+  window.BTechAdmin = { init, openLogin: openAdminEntry, refreshOrders };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

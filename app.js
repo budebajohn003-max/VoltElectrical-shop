@@ -539,10 +539,6 @@ function applyStockChanges(changes) {
     return { ...p, stock: next, inStock: next > 0 };
   });
   setCatalog(catalog, true);
-  const changedIds = [...deltas.keys()];
-  if (window.BTechAdmin && typeof window.BTechAdmin.syncStock === 'function') {
-    try { window.BTechAdmin.syncStock(changedIds); } catch (err) { /* local stock still updated */ }
-  }
 }
 function setCatalog(items, persist = false) {
   if (!Array.isArray(items)) return;

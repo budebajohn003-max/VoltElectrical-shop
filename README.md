@@ -63,8 +63,8 @@ No build step is needed — it is a static site (`index.html`, `styles.css`, `ap
 - Customer checkout re-checks stock, limits bag quantities to available stock, and deducts
   stock when an order is placed; out-of-stock products are blocked automatically.
 - Overview now shows sales-record entries alongside orders and products.
-- Existing product management (add/edit/delete, Cloudinary upload, Supabase sync with local fallback)
-  and orders list are unchanged.
+- Existing product management (add/edit/delete, Cloudinary upload) and orders list are unchanged.
+  All data lives in this browser via localStorage — no external backend is required.
 
 ## Data storage (all local-first, no setup required)
 | Key | Purpose |

@@ -1,12 +1,11 @@
 /* ============================================================================
    B-TECH ELECTRONICS — Customer Log in / Sign up
-   Supabase when available; local account fallback so the buttons always work.
+   Accounts are stored in this browser (localStorage), so sign in / sign up
+   always works without any external service.
    ============================================================================ */
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://oipejlnqmfcelghmhldi.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pcGVqbG5xbWZjZWxnaG1obGRpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcxMjk2NTEsImV4cCI6MjEwMjcwNTY1MX0.1V1Wd9sU3fD--vu5yeIK_WL_dMXsLw0gEnvLvYsa8o4';
   const SESSION_KEY = 'btech_user';
   const USERS_KEY = 'btech_users';
 
@@ -38,17 +37,6 @@
       const u = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
       return Array.isArray(u) ? u : [];
     } catch { return []; }
-  }
-  function client() {
-    return window.supabase && window.supabase.createClient
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-  }
-  function withTimeout(promise, ms) {
-    return Promise.race([
-      promise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Connection timed out')), ms))
-    ]);
   }
 
   function renderFooter() {
@@ -116,44 +104,6 @@
     if (password.length < 6) { err.textContent = 'Password needs 6+ characters.'; return; }
     if (mode === 'signup' && !name) { err.textContent = 'Enter your name.'; return; }
 
-    btn.disabled = true;
-    btn.textContent = 'Please wait…';
-    let remoteError = '';
-
-    const db = client();
-    if (db) {
-      try {
-        const res = mode === 'signup'
-          ? await withTimeout(db.auth.signUp({ email, password, options: { data: { full_name: name } } }), 7000)
-          : await withTimeout(db.auth.signInWithPassword({ email, password }), 7000);
-        if (!res.error) {
-          if (mode === 'signup' && !res.data.session) {
-            err.textContent = 'Check your email to confirm, then log in.';
-            openAuth('signin');
-            $('auth-error').textContent = 'Check your email to confirm, then log in.';
-            btn.disabled = false;
-            btn.textContent = 'Log in';
-            return;
-          }
-          const user = res.data.user;
-          setUser({
-            mode: 'supabase',
-            email,
-            name: name || (user && user.user_metadata && user.user_metadata.full_name) || email.split('@')[0]
-          });
-          closeAuth();
-          if (window.BTechStore.closeMobileMenu) window.BTechStore.closeMobileMenu();
-          toast(mode === 'signup' ? 'Account ready' : 'Welcome back', 'Your bag is saved to your account.');
-          btn.disabled = false;
-          btn.textContent = mode === 'signup' ? 'Sign up' : 'Log in';
-          return;
-        }
-        remoteError = res.error.message || 'Sign in failed.';
-      } catch (netErr) {
-        // Supabase unreachable — use local account fallback.
-      }
-    }
-
     const users = localUsers();
     if (mode === 'signup') {
       if (users.some(u => u.email === email)) {
@@ -161,7 +111,7 @@
       } else {
         users.push({ email, password, name });
         try { localStorage.setItem(USERS_KEY, JSON.stringify(users)); } catch {}
-        setUser({ mode: 'local', email, name });
+        setUser({ email, name });
         closeAuth();
         if (window.BTechStore.closeMobileMenu) window.BTechStore.closeMobileMenu();
         toast('Account ready', 'Welcome to B-Tech, ' + name + '!');
@@ -169,12 +119,12 @@
     } else {
       const found = users.find(u => u.email === email && u.password === password);
       if (found) {
-        setUser({ mode: 'local', email, name: found.name || email.split('@')[0] });
+        setUser({ email, name: found.name || email.split('@')[0] });
         closeAuth();
         if (window.BTechStore.closeMobileMenu) window.BTechStore.closeMobileMenu();
         toast('Welcome back', 'Your saved bag is ready.');
       } else {
-        err.textContent = remoteError || 'Wrong email or password.';
+        err.textContent = 'Wrong email or password.';
       }
     }
     btn.disabled = false;
@@ -182,9 +132,6 @@
   }
 
   function logout() {
-    const user = currentUser();
-    const db = client();
-    if (user && user.mode === 'supabase' && db) db.auth.signOut().catch(() => {});
     setUser(null);
     toast('Logged out', 'Come back soon.');
   }
