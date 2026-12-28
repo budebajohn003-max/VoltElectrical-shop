@@ -430,6 +430,7 @@ const PRODUCTS = [
    STATE & HELPERS
    ============================================ */
 const STORE_WHATSAPP = '255700000000';
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1550985543-49bee3167284?auto=format&fit=crop&w=650&q=80';
 
 const state = {
   catalog: loadLocalCatalog(),
@@ -512,11 +513,9 @@ function stockOf(p) {
   return p.inStock === false ? 0 : 10;
 }
 function normalizeProduct(p) {
-  // preserve image field
-  const img = p.image;
   const stock = stockOf(p);
-  const result = { ...p, stock, inStock: p.inStock === false ? false : stock > 0 };
-  return result;
+  const image = (p && typeof p.image === 'string' && p.image.trim()) ? p.image.trim() : FALLBACK_IMAGE;
+  return { ...p, image, stock, inStock: p.inStock === false ? false : stock > 0 };
 }
 function loadLocalCatalog() {
   try {
@@ -542,23 +541,38 @@ function applyStockChanges(changes) {
     return { ...p, stock: next, inStock: next > 0 };
   });
   setCatalog(catalog, true);
-  const changedIds = [...deltas.keys()];
-  if (window.BTechAdmin && typeof window.BTechAdmin.syncStock === 'function') {
-    try { window.BTechAdmin.syncStock(changedIds); } catch (err) { /* local stock still updated */ }
-  }
 }
 function setCatalog(items, persist = false) {
-  if (!Array.isArray(items)) return;
-  state.catalog = items.map(normalizeProduct);
+  if (!Array.isArray(items)) return false;
+  const normalized = items.map(normalizeProduct);
+  let persisted = true;
   if (persist) {
-    try { localStorage.setItem('btech_catalog', JSON.stringify(items)); } catch { /* ignore */ }
+    try { localStorage.setItem('btech_catalog', JSON.stringify(normalized)); }
+    catch { persisted = false; }
+  }
+  if (persist && !persisted) return false;
+  state.catalog = normalized;
+  const validIds = new Set(state.catalog.map(p => p.id));
+  const nextCart = state.cart.filter(i => validIds.has(i.id));
+  if (nextCart.length !== state.cart.length) {
+    state.cart = nextCart;
+    saveCart();
   }
   if (state.view === 'home') renderHome();
-  if (state.view === 'product' && state.productId) renderProductDetail(getProductById(state.productId));
+  if (state.view === 'product' && state.productId) {
+    const activeProduct = getProductById(state.productId);
+    if (activeProduct) renderProductDetail(activeProduct);
+    else goHome();
+  }
+  if (state.view === 'checkout') {
+    if (!state.cart.length) goHome();
+    else renderCheckoutSummary();
+  }
   renderCart();
   updateCartCount();
   const searchInput = $('global-search');
   if (searchInput && searchInput.value.trim()) handleSearch(searchInput.value);
+  return true;
 }
 function loadLocalOrders() {
   try {
@@ -579,7 +593,9 @@ function formatPrice(amount) {
 function getProductById(id) { return getCatalog().find(p => p.id === id); }
 function getCategoryById(id) { return CATEGORIES.find(c => c.id === id); }
 function categoryLabel(id) { const c = getCategoryById(id); return c ? c.name : id; }
-function cartCount() { return state.cart.reduce((sum, i) => sum + i.qty, 0); }
+function cartCount() {
+  return state.cart.reduce((sum, i) => sum + (getProductById(i.id) ? i.qty : 0), 0);
+}
 function cartSubtotal() {
   return state.cart.reduce((sum, item) => {
     const p = getProductById(item.id);
@@ -588,6 +604,10 @@ function cartSubtotal() {
 }
 function deliveryFee() {
   return state.checkout.delivery === 'delivery' ? 10000 : 0;
+}
+function syncBodyScroll() {
+  const anyOpen = !!document.querySelector('.modal.open, .product-popup.open, .cart-drawer.open, .nav-drawer.open');
+  document.body.classList.toggle('no-scroll', anyOpen);
 }
 function escapeHtml(str) {
   return String(str)
@@ -685,10 +705,12 @@ function renderHome() {
     grid.innerHTML = '<p class="shop-empty">No products here yet.</p>';
     return;
   }
-  const cardHtml = (p) => `
+  const cardHtml = (p) => {
+    const out = p.inStock === false || stockOf(p) <= 0;
+    return `
     <article class="p-card" data-open-product="${p.id}" role="button" tabindex="0" aria-label="View ${escapeHtml(p.name)}">
       <div class="p-card-media">
-        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy">
+        <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}" loading="lazy">
       </div>
       <div class="p-card-body">
         <p class="p-card-cat">${escapeHtml(categoryLabel(p.category))}</p>
@@ -696,11 +718,12 @@ function renderHome() {
         ${(p.note || p.description) ? `<p class="p-card-desc">${escapeHtml(p.note || p.description)}</p>` : ''}
         <div class="p-card-row">
           <span class="p-card-price">${formatPrice(p.price)}</span>
-          <button class="btn btn-primary btn-sm" data-add-cart="${p.id}" type="button">Add to bag</button>
+          <button class="btn btn-primary btn-sm" data-add-cart="${p.id}" type="button" ${out ? 'disabled' : ''}>${out ? 'Out of stock' : 'Add to bag'}</button>
         </div>
       </div>
     </article>
   `;
+  };
   const rows = [];
   for (let i = 0; i < items.length; i += 10) rows.push(items.slice(i, i + 10));
   grid.innerHTML = rows.map(row => `<div class="product-row">${row.map(cardHtml).join('')}</div>`).join('');
@@ -732,11 +755,13 @@ function renderHome() {
 function renderProductDetail(p) {
   const wrap = $('product-detail');
   if (!wrap || !p) return;
-  const out = p.inStock === false;
+  const available = stockOf(p);
+  const out = p.inStock === false || available <= 0;
+  const maxQty = Math.max(1, Math.min(10, available));
   wrap.innerHTML = `
     <div class="pd-simple">
       <div class="pd-simple-media">
-        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">
+        <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}">
       </div>
       <div class="pd-simple-info">
         <p class="pd-simple-cat">${escapeHtml(categoryLabel(p.category))}</p>
@@ -746,11 +771,11 @@ function renderProductDetail(p) {
         ${out ? '<p class="pd-simple-out">Out of stock right now. Call us to check.</p>' : ''}
         <div class="pd-simple-buy">
           <div class="qty-stepper" aria-label="Quantity">
-            <button class="qty-btn" id="pd-qty-minus" type="button" aria-label="Decrease quantity">−</button>
+            <button class="qty-btn" id="pd-qty-minus" type="button" aria-label="Decrease quantity" ${out ? 'disabled' : ''}>−</button>
             <span class="qty-val" id="pd-qty-value">${state.productQty}</span>
-            <button class="qty-btn" id="pd-qty-plus" type="button" aria-label="Increase quantity">+</button>
+            <button class="qty-btn" id="pd-qty-plus" type="button" aria-label="Increase quantity" ${out ? 'disabled' : ''}>+</button>
           </div>
-          <button class="btn btn-primary btn-lg" id="pd-add-cart" type="button" ${out ? 'disabled' : ''}>Add to bag</button>
+          <button class="btn btn-primary btn-lg" id="pd-add-cart" type="button" ${out ? 'disabled' : ''}>${out ? 'Out of stock' : 'Add to bag'}</button>
         </div>
         <button class="btn btn-whatsapp" id="pd-share-whatsapp" type="button">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 00-8.5 15l-1.1 4.1 4.2-1.1A9.9 9.9 0 1012.04 2zm0 18a8.1 8.1 0 01-4.1-1.1l-.3-.2-2.5.7.7-2.4-.2-.3a8.1 8.1 0 1114.6-4.8 8.1 8.1 0 01-8.2 8.1zm4.5-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1-1.2-.5-2.2-1.5-2.7-2.7-.1-.2 0-.3.1-.4l.6-.8c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.6.6-.9 1.4-.6 2.3.4 1.5 1.3 2.8 2.3 3.8 1.1 1 2.4 1.7 3.8 2.1.8.2 1.6-.1 2.2-.7.2-.2.3-.5.3-.7v-.5c0-.2-.1-.3-.3-.4z"/></svg>
@@ -763,9 +788,10 @@ function renderProductDetail(p) {
 
   const qtyVal = $('pd-qty-value');
   const setQty = (n) => {
-    state.productQty = Math.max(1, Math.min(10, n));
+    state.productQty = Math.max(1, Math.min(maxQty, n));
     qtyVal.textContent = String(state.productQty);
   };
+  setQty(state.productQty);
   $('pd-qty-minus').addEventListener('click', () => setQty(state.productQty - 1));
   $('pd-qty-plus').addEventListener('click', () => setQty(state.productQty + 1));
   $('pd-add-cart').addEventListener('click', () => addToCart(p.id, state.productQty));
@@ -862,7 +888,7 @@ function renderCart() {
     if (!p) return '';
     return `
       <div class="cart-item">
-        <img class="cart-item-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">
+        <img class="cart-item-img" src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}">
         <div class="cart-item-body">
           <p class="cart-item-name">${escapeHtml(p.name)}</p>
           <p class="cart-item-meta">${formatPrice(p.price)} each</p>
@@ -889,12 +915,12 @@ function openCart() {
   renderCart();
   $('cart-drawer').classList.add('open');
   $('cart-drawer').setAttribute('aria-hidden', 'false');
-  document.body.classList.add('no-scroll');
+  syncBodyScroll();
 }
 function closeCart() {
   $('cart-drawer').classList.remove('open');
   $('cart-drawer').setAttribute('aria-hidden', 'true');
-  if (!$('nav-drawer').classList.contains('open')) document.body.classList.remove('no-scroll');
+  syncBodyScroll();
 }
 
 /* ============================================
@@ -1096,7 +1122,7 @@ function openProductPopup(id) {
   if (!modal) return;
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
-  document.body.classList.add('no-scroll');
+  syncBodyScroll();
   setTimeout(() => {
     const panel = document.querySelector('.product-popup-panel');
     if (panel) panel.focus({ preventScroll: true });
@@ -1108,19 +1134,18 @@ function closeProductPopup() {
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
   state.popupId = null;
-  const otherOpen = $('cart-drawer').classList.contains('open') ||
-    $('nav-drawer').classList.contains('open') ||
-    !!document.querySelector('.modal.open');
-  if (!otherOpen) document.body.classList.remove('no-scroll');
+  syncBodyScroll();
 }
 function renderProductPopup(p) {
   const wrap = $('product-popup-body');
   if (!wrap || !p) return;
-  const out = p.inStock === false;
+  const available = stockOf(p);
+  const out = p.inStock === false || available <= 0;
+  const maxQty = Math.max(1, Math.min(10, available));
   const description = p.description || p.note || '';
   wrap.innerHTML = `
     <div class="product-popup-media">
-      <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">
+      <img src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="${escapeHtml(p.name)}">
     </div>
     <div class="product-popup-info">
       <div class="product-popup-meta">
@@ -1133,11 +1158,11 @@ function renderProductPopup(p) {
       ${description ? `<p class="product-popup-desc">${escapeHtml(description)}</p>` : ''}
       <div class="product-popup-buy">
         <div class="qty-stepper" aria-label="Quantity">
-          <button class="qty-btn" id="popup-qty-minus" type="button" aria-label="Decrease quantity">−</button>
+          <button class="qty-btn" id="popup-qty-minus" type="button" aria-label="Decrease quantity" ${out ? 'disabled' : ''}>−</button>
           <span class="qty-val" id="popup-qty-value">${state.popupQty}</span>
-          <button class="qty-btn" id="popup-qty-plus" type="button" aria-label="Increase quantity">+</button>
+          <button class="qty-btn" id="popup-qty-plus" type="button" aria-label="Increase quantity" ${out ? 'disabled' : ''}>+</button>
         </div>
-        <button class="btn btn-primary btn-lg" id="popup-add-cart" type="button" ${out ? 'disabled' : ''}>Add to bag</button>
+        <button class="btn btn-primary btn-lg" id="popup-add-cart" type="button" ${out ? 'disabled' : ''}>${out ? 'Out of stock' : 'Add to bag'}</button>
       </div>
       <button class="btn btn-whatsapp product-popup-share" id="popup-share-whatsapp" type="button">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 00-8.5 15l-1.1 4.1 4.2-1.1A9.9 9.9 0 1012.04 2zm0 18a8.1 8.1 0 01-4.1-1.1l-.3-.2-2.5.7.7-2.4-.2-.3a8.1 8.1 0 1114.6-4.8 8.1 8.1 0 01-8.2 8.1zm4.5-6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1-1.2-.5-2.2-1.5-2.7-2.7-.1-.2 0-.3.1-.4l.6-.8c.1-.2.1-.3 0-.5l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.5.1-.7.3-.6.6-.9 1.4-.6 2.3.4 1.5 1.3 2.8 2.3 3.8 1.1 1 2.4 1.7 3.8 2.1.8.2 1.6-.1 2.2-.7.2-.2.3-.5.3-.7v-.5c0-.2-.1-.3-.3-.4z"/></svg>
@@ -1148,9 +1173,10 @@ function renderProductPopup(p) {
 
   const qtyVal = $('popup-qty-value');
   const setQty = (n) => {
-    state.popupQty = Math.max(1, Math.min(10, n));
+    state.popupQty = Math.max(1, Math.min(maxQty, n));
     qtyVal.textContent = String(state.popupQty);
   };
+  setQty(state.popupQty);
   $('popup-qty-minus').addEventListener('click', () => setQty(state.popupQty - 1));
   $('popup-qty-plus').addEventListener('click', () => setQty(state.popupQty + 1));
   $('popup-add-cart').addEventListener('click', () => {
@@ -1201,7 +1227,7 @@ function handleSearch(query) {
   }
   container.innerHTML = matches.map(p => `
     <button class="search-result-item" data-search-product="${p.id}" type="button">
-      <img class="search-result-thumb" src="${escapeHtml(p.image)}" alt="">
+      <img class="search-result-thumb" src="${escapeHtml(p.image || FALLBACK_IMAGE)}" alt="">
       <span style="min-width:0;">
         <span class="search-result-name">${escapeHtml(p.name)}</span>
         <span class="search-result-meta">${escapeHtml(categoryLabel(p.category))}</span>
@@ -1226,7 +1252,7 @@ function openMobileMenu() {
   $('nav-drawer').setAttribute('aria-hidden', 'false');
   $('nav-drawer-backdrop').classList.add('open');
   $('menu-toggle').setAttribute('aria-expanded', 'true');
-  document.body.classList.add('no-scroll');
+  syncBodyScroll();
 }
 function closeMobileMenu() {
   const drawer = $('nav-drawer');
@@ -1235,7 +1261,7 @@ function closeMobileMenu() {
   drawer.setAttribute('aria-hidden', 'true');
   $('nav-drawer-backdrop').classList.remove('open');
   $('menu-toggle').setAttribute('aria-expanded', 'false');
-  if (!$('cart-drawer').classList.contains('open')) document.body.classList.remove('no-scroll');
+  syncBodyScroll();
 }
 function toggleMobileMenu() {
   if ($('nav-drawer').classList.contains('open')) closeMobileMenu(); else openMobileMenu();

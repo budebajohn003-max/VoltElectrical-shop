@@ -42,7 +42,7 @@
           <span class="cart-trigger-text">Bag</span>
           <span class="cart-count" id="cart-count">0</span>
         </button>
-        <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <button class="menu-toggle" id="menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-drawer">
           <span></span><span></span>
         </button>
       </div>
@@ -341,7 +341,7 @@
           </label>
           <p class="field-error" id="admin-login-error" role="alert"></p>
           <button class="btn btn-primary btn-block" id="admin-login-submit" type="submit">Sign in</button>
-          <p class="admin-login-hint">First time here? Use <strong>admin@btech.co.tz</strong> / <strong>Admin@2026</strong> for local demo access, or your Supabase admin account.</p>
+          <p class="admin-login-hint">First time here? Use <strong>admin@btech.co.tz</strong> / <strong>Admin@2026</strong> for local demo access.</p>
         </form>
       </div>
     </div>
@@ -370,7 +370,7 @@
           </div>
           <div class="form-grid">
             <label class="field field-compact"><span class="field-label">Stock quantity</span><input class="field-input" id="ap-stock" type="number" min="0" step="1" value="10"></label>
-            <label class="field"><span class="field-label">Badge (optional)</span><input class="field-input" id="ap-badge" placeholder="e.g. Popular, New"></label>
+            <label class="field field-compact"><span class="field-label">Badge (optional)</span><input class="field-input" id="ap-badge" placeholder="e.g. Popular, New"></label>
           </div>
           <label class="field"><span class="field-label">Short note</span><input class="field-input" id="ap-note" placeholder="One friendly line shown on the card"></label>
           <label class="field"><span class="field-label">Description</span><textarea class="field-input" id="ap-description" rows="3" placeholder="Explain simply why this product is a good choice."></textarea></label>
@@ -385,7 +385,7 @@
               </label>
               <input class="field-input" id="ap-image" type="url" placeholder="Or paste an image URL">
             </div>
-            <p class="field-hint">JPG or PNG, up to 5 MB. Uploaded to Cloudinary when online.</p>
+            <p class="field-hint">JPG, PNG, or WebP, up to 5 MB. Saved in this browser.</p>
             <img id="ap-preview" class="ap-preview" alt="Product preview" hidden>
           </div>
           <label class="admin-check"><input type="checkbox" id="ap-instock" checked><span>In stock</span></label>
@@ -496,7 +496,6 @@
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
   <script src="app.js"></script>
   <script src="auth.js"></script>

@@ -1,16 +1,14 @@
 /* ============================================================================
    B-TECH ELECTRONICS — Admin sign in & product control
-   Supabase-backed when online, with a working local admin fallback so staff can
-   always sign in and manage the catalog from this static storefront.
+   Admin access and every change (products, orders, sales, photos) are stored in
+   this browser (localStorage), so staff can always sign in and manage the shop.
    ============================================================================ */
 (function () {
   'use strict';
 
-  const SUPABASE_URL = 'https://oipejlnqmfcelghmhldi.supabase.co';
-  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9pcGVqbG5xbWZjZWxnaG1obGRpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcxMjk2NTEsImV4cCI6MjEwMjcwNTY1MX0.1V1Wd9sU3fD--vu5yeIK_WL_dMXsLw0gEnvLvYsa8o4';
-// Cloudinary configuration removed - using localStorage only
   const LOCAL_ADMIN = { email: 'admin@btech.co.tz', password: 'Admin@2026' };
   const SESSION_KEY = 'btech_admin_session';
+  const IMAGE_CACHE_KEY = 'btech_image_cache';
   const PAGE_SIZE = 12;
   const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1550985543-49bee3167284?auto=format&fit=crop&w=650&q=80';
 
@@ -33,8 +31,8 @@
     saleTab: 'picker',
     saleProductSearch: '',
     saleCategoryFilter: 'all',
-    catalogMode: 'local',
-    categoryMap: {}
+    editingImage: '',
+    previewObjectUrl: null
   };
   const SALES_KEY = 'btech_sales';
 
@@ -72,21 +70,16 @@
     ? store().stockOf(p)
     : Math.max(0, Number(p && p.stock != null ? p.stock : (p && p.inStock === false ? 0 : 10)));
 
-  function syncStockToSupabase(ids) {
-    if (!(admin.session && admin.session.mode === 'supabase' && admin.catalogMode === 'supabase')) return;
-    const db = client();
-    if (!db) return;
-    (ids || []).forEach(id => {
-      const p = store().getCatalog().find(x => String(x.id) === String(id));
-      if (!p) return;
-      try {
-        db.from('products')
-          .update({ stock_quantity: stockCount(p), is_active: p.inStock !== false && stockCount(p) > 0 })
-          .eq('id', p.id)
-          .then(() => {})
-          .catch(() => {});
-      } catch (err) { /* inventory saved locally */ }
-    });
+  function syncBodyScroll() {
+    const anyOpen = !!document.querySelector('.modal.open, .product-popup.open, .cart-drawer.open, .nav-drawer.open');
+    document.body.classList.toggle('no-scroll', anyOpen);
+  }
+
+  function revokePreviewUrl() {
+    if (admin.previewObjectUrl) {
+      URL.revokeObjectURL(admin.previewObjectUrl);
+      admin.previewObjectUrl = null;
+    }
   }
 
   function adjustCatalogStock(changes) {
@@ -110,17 +103,6 @@
       else localStorage.removeItem(SESSION_KEY);
     } catch { /* ignore */ }
   }
-  function client() {
-    return window.supabase && window.supabase.createClient
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-      : null;
-  }
-  function withTimeout(promise, ms) {
-    return Promise.race([
-      promise,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('Connection timed out')), ms))
-    ]);
-  }
 
   /* ---------------- Login / logout ---------------- */
   function openLogin() {
@@ -128,171 +110,41 @@
     $('admin-login-form').reset();
     $('admin-login-modal').classList.add('open');
     $('admin-login-modal').setAttribute('aria-hidden', 'false');
-    document.body.classList.add('no-scroll');
+    syncBodyScroll();
     setTimeout(() => $('admin-email').focus(), 50);
   }
   function closeLogin() {
     $('admin-login-modal').classList.remove('open');
     $('admin-login-modal').setAttribute('aria-hidden', 'true');
-    if (!$('admin-product-modal').classList.contains('open')) document.body.classList.remove('no-scroll');
+    syncBodyScroll();
   }
   function openAdminEntry() {
     if (admin.session) openPanel('products');
     else openLogin();
   }
   function logout() {
-    const db = client();
-    if (admin.session && admin.session.mode === 'supabase' && db) {
-      db.auth.signOut().catch(() => {});
-    }
     saveSession(null);
-    admin.catalogMode = 'local';
     toast('Logged out', 'Admin access closed.');
     store().showView('home');
   }
 
-  async function submitLogin(e) {
+  function submitLogin(e) {
     e.preventDefault();
     const email = $('admin-email').value.trim().toLowerCase();
     const password = $('admin-password').value;
     const err = $('admin-login-error');
-    const btn = $('admin-login-submit');
     err.textContent = '';
 
     if (!/^\S+@\S+\.\S+$/.test(email)) { err.textContent = 'Please enter a valid email address.'; return; }
     if (!password) { err.textContent = 'Please enter your password.'; return; }
 
-    btn.disabled = true;
-    btn.textContent = 'Signing in…';
-
-    // Local demo account signs in immediately (no network round-trip).
     if (email === LOCAL_ADMIN.email && password === LOCAL_ADMIN.password) {
       saveSession({ mode: 'local', email, name: 'Store Admin' });
-      admin.catalogMode = 'local';
       closeLogin();
       openPanel('products');
-      toast('Welcome back', 'Signed in to local admin mode.');
-      btn.disabled = false;
-      btn.textContent = 'Sign in';
-      return;
-    }
-
-    const db = client();
-    let supabaseError = '';
-    if (db) {
-      try {
-        const result = await withTimeout(db.auth.signInWithPassword({ email, password }), 7000);
-        if (!result.error && result.data && result.data.user) {
-          const user = result.data.user;
-          let role = (user.user_metadata && user.user_metadata.role) || '';
-          let fullName = (user.user_metadata && user.user_metadata.full_name) || email;
-          const profile = await withTimeout(
-            db.from('profiles').select('role, full_name').eq('id', user.id).maybeSingle(),
-            6000
-          );
-          if (profile.data) {
-            role = profile.data.role || role;
-            fullName = profile.data.full_name || fullName;
-          }
-          if (String(role).toLowerCase() !== 'admin') {
-            err.textContent = 'This account is not an admin. Ask the owner to set role = admin for this account.';
-            btn.disabled = false;
-            btn.textContent = 'Sign in';
-            return;
-          }
-          saveSession({ mode: 'supabase', email, name: fullName });
-          await loadLiveCatalog();
-          closeLogin();
-          openPanel('products');
-          toast('Welcome back', 'Signed in with Supabase admin access.');
-          btn.disabled = false;
-          btn.textContent = 'Sign in';
-          return;
-        }
-        if (result.error && result.error.message && !/failed to fetch|network|timeout/i.test(result.error.message)) {
-          supabaseError = result.error.message;
-        }
-      } catch (networkErr) {
-        // Backend unreachable — try local admin account below.
-      }
-    }
-
-    if (email === LOCAL_ADMIN.email && password === LOCAL_ADMIN.password) {
-      saveSession({ mode: 'local', email, name: 'Store Admin' });
-      admin.catalogMode = 'local';
-      closeLogin();
-      openPanel('products');
-      toast('Welcome back', 'Signed in to local admin mode.');
+      toast('Welcome back', 'Signed in to admin panel.');
     } else {
-      err.textContent = supabaseError || 'Invalid email or password. Use your admin account or the local demo account shown below.';
-    }
-    btn.disabled = false;
-    btn.textContent = 'Sign in';
-  }
-
-  /* ---------------- Supabase catalog bridge ---------------- */
-  function mapCategory(name, id) {
-    const cats = store().getCategories();
-    const text = String(name || '').toLowerCase();
-    const found = cats.find(c => c.id === text || text.includes(c.id)) ||
-      cats.find(c => {
-        const label = c.name.toLowerCase();
-        return text && (label.includes(text.split(' ')[0]) || text.includes(label.split(' ')[0]));
-      });
-    if (found) return found.id;
-    const byId = admin.categoryMap[String(id)];
-    return byId && cats.some(c => c.id === byId) ? byId : 'accessories';
-  }
-
-  function rowToProduct(row, catName) {
-    const category = mapCategory(catName || (row.categories && row.categories.name), row.category_id);
-    const stock = Number(row.stock_quantity != null ? row.stock_quantity : 10);
-    return {
-      id: String(row.id),
-      name: row.name || 'Untitled product',
-      category,
-      subcategory: 'all',
-      brand: row.brand || 'B-Tech',
-      price: Number(row.price) || 0,
-      image: row.image_url || FALLBACK_IMAGE,
-      badge: row.badge || (row.is_featured ? 'Featured' : ''),
-      badgeClass: row.is_featured ? 'badge-teal' : '',
-      note: row.short_description || 'Quality checked and ready to use.',
-      description: row.description || 'A reliable choice from B-Tech Electronics, checked for quality and backed by our support team.',
-      features: Array.isArray(row.features) ? row.features : ['Genuine product', 'Checked before delivery', 'Warranty & support included'],
-      bestFor: [],
-      stock,
-      inStock: stock > 0
-    };
-  }
-
-  async function loadLiveCatalog() {
-    const db = client();
-    if (!db) { admin.catalogMode = 'local'; return; }
-    try {
-      const [catsRes, prodRes] = await Promise.all([
-        withTimeout(db.from('categories').select('id, name'), 7000),
-        withTimeout(db.from('products').select('id,name,price,stock_quantity,image_url,category_id,description,short_description,brand,badge,is_featured,is_active,categories(name)').order('created_at', { ascending: false }), 7000)
-      ]);
-      if (catsRes.error || prodRes.error || !prodRes.data || !prodRes.data.length) {
-        admin.catalogMode = 'local';
-        return;
-      }
-      admin.categoryMap = {};
-      (catsRes.data || []).forEach(c => {
-        const cats = store().getCategories();
-        const match = cats.find(x => String(c.name).toLowerCase().includes(x.id) || x.name.toLowerCase().includes(String(c.name).toLowerCase().split(' ')[0]));
-        if (match) admin.categoryMap[String(c.id)] = match.id;
-      });
-      const items = prodRes.data
-        .filter(r => r.is_active !== false)
-        .map(r => rowToProduct(r, r.categories && r.categories.name));
-      if (items.length) {
-        store().setCatalog(items, false);
-        admin.catalogMode = 'supabase';
-      }
-    } catch {
-      admin.catalogMode = 'local';
+      err.textContent = 'Invalid email or password. Use the demo account shown below.';
     }
   }
 
@@ -303,10 +155,7 @@
     document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.adminTab === admin.tab));
     const label = $('admin-session-label');
     if (label) {
-      const mode = admin.session.mode === 'supabase'
-        ? (admin.catalogMode === 'supabase' ? 'Live Supabase catalog' : 'Supabase account · local catalog')
-        : 'Local admin mode · changes saved in this browser';
-      label.textContent = `${admin.session.name || admin.session.email} · ${mode}`;
+      label.textContent = `${admin.session.name || admin.session.email} · changes saved in this browser`;
     }
     store().showView('admin');
     renderPanel();
@@ -390,7 +239,7 @@
             <tbody>
               ${shown.length ? shown.map(p => `
                 <tr>
-                  <td><img class="admin-thumb" src="${esc(p.image)}" alt="" loading="lazy"></td>
+                  <td><img class="admin-thumb" src="${esc(p.image || FALLBACK_IMAGE)}" alt="" loading="lazy"></td>
                   <td><strong>${esc(p.name)}</strong><span class="admin-subline">${esc(p.brand || '')}</span></td>
                   <td>${esc(categoryName(p.category))}</td>
                   <td>${cash(p.price)}</td>
@@ -470,7 +319,11 @@
       if (admin.salesFilter === 'date') return String(s.date || '').toLowerCase().includes(q);
       return hay.includes(q);
     }) : all;
-    return filtered.sort((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')));
+    return filtered.sort((a, b) => {
+      const dateCmp = String(b.date || '').localeCompare(String(a.date || ''));
+      if (dateCmp !== 0) return dateCmp;
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
   }
 
   function renderSales() {
@@ -754,8 +607,7 @@
   function closeSaleEditor() {
     $('admin-sale-modal').classList.remove('open');
     $('admin-sale-modal').setAttribute('aria-hidden', 'true');
-    if (!$('admin-login-modal').classList.contains('open') &&
-        !$('admin-product-modal').classList.contains('open')) document.body.classList.remove('no-scroll');
+    syncBodyScroll();
   }
 
   function saveSale(e) {
@@ -912,9 +764,7 @@
     if (!modal) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
-    if (!$('admin-sale-modal').classList.contains('open') && !$('admin-product-modal').classList.contains('open')) {
-      document.body.classList.remove('no-scroll');
-    }
+    syncBodyScroll();
   }
 
   function confirmExport(e) {
@@ -1695,11 +1545,14 @@
 
   function openProductEditor(id) {
     const item = id ? store().getCatalog().find(p => String(p.id) === String(id)) : null;
+    revokePreviewUrl();
     $('admin-product-error').textContent = '';
     $('admin-product-modal-title').textContent = item ? 'Edit product' : 'Add product';
     $('admin-product-modal-sub').textContent = item ? `Updating "${item.name}".` : 'Fill in the basics — you can add a photo too.';
     fillCategorySelects();
 
+    const currentImage = item ? (item.image || getImageFromCache(item.id) || '') : '';
+    admin.editingImage = currentImage;
     $('ap-id').value = item ? item.id : '';
     $('ap-name').value = item ? item.name : '';
     $('ap-category').value = item && item.category ? item.category : 'phones';
@@ -1711,59 +1564,92 @@
     $('ap-note').value = item ? (item.note || '') : '';
     $('ap-description').value = item ? (item.description || '') : '';
     $('ap-features').value = item && Array.isArray(item.features) ? item.features.join('\n') : '';
-    $('ap-image').value = item ? (item.image || '') : '';
+    $('ap-image').value = /^data:/i.test(currentImage) ? '' : currentImage;
     $('ap-instock').checked = item ? item.inStock !== false : true;
     const preview = $('ap-preview');
-    if (item && item.image) { preview.src = item.image; preview.hidden = false; }
+    if (currentImage) { preview.src = currentImage; preview.hidden = false; }
     else { preview.removeAttribute('src'); preview.hidden = true; }
     $('ap-image-file').value = '';
 
     $('admin-product-modal').classList.add('open');
     $('admin-product-modal').setAttribute('aria-hidden', 'false');
-    document.body.classList.add('no-scroll');
+    syncBodyScroll();
     setTimeout(() => $('ap-name').focus(), 50);
   }
   function closeProductEditor() {
+    revokePreviewUrl();
+    admin.editingImage = '';
     $('admin-product-modal').classList.remove('open');
     $('admin-product-modal').setAttribute('aria-hidden', 'true');
-    if (!$('admin-login-modal').classList.contains('open')) document.body.classList.remove('no-scroll');
+    syncBodyScroll();
   }
 
-  async function uploadImage(file) {
-    if (!file) return null;
-    if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
-      throw new Error('Choose an image (JPG or PNG) smaller than 5 MB.');
-    }
-    // Read file as data URL and save to localStorage
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      const dataUrl = e.target.result;
-      // Save to localStorage image cache keyed by a temporary id
-      try {
-        const cache = JSON.parse(localStorage.getItem('btech_image_cache') || '{}');
-        // Generate a temp id based on timestamp and file name
-        const tempId = 'temp-' + Date.now() + '-' + file.name.replace(/[^a-z0-9]/g, '').substring(0, 10).toLowerCase();
-        cache[tempId] = dataUrl;
-        localStorage.setItem('btech_image_cache', JSON.stringify(cache));
-      } catch { /* ignore */ }
-    };
-    reader.onerror = function() {
-      throw new Error('Could not read the file.');
-    };
-    reader.readAsDataURL(file);
-    // Return a placeholder - the actual image will be retrieved from localStorage when product is saved
-    return null;
-  }
-
-  function getImageFromCache(id) {
+  function loadImageCache() {
     try {
-      const cache = JSON.parse(localStorage.getItem('btech_image_cache') || '{}');
-      return cache[id];
-    } catch { return null; }
+      const cache = JSON.parse(localStorage.getItem(IMAGE_CACHE_KEY) || '{}');
+      return cache && typeof cache === 'object' ? cache : {};
+    } catch { return {}; }
+  }
+  function getImageFromCache(id) {
+    if (!id) return null;
+    const cache = loadImageCache();
+    return cache[String(id)] || null;
+  }
+  function saveImageToCache(id, dataUrl) {
+    if (!id || !dataUrl) return;
+    try {
+      const cache = loadImageCache();
+      cache[String(id)] = dataUrl;
+      localStorage.setItem(IMAGE_CACHE_KEY, JSON.stringify(cache));
+    } catch { /* catalog still holds the image when space allows */ }
+  }
+  function removeImageFromCache(id) {
+    if (!id) return;
+    try {
+      const cache = loadImageCache();
+      if (!(String(id) in cache)) return;
+      delete cache[String(id)];
+      localStorage.setItem(IMAGE_CACHE_KEY, JSON.stringify(cache));
+    } catch { /* ignore */ }
   }
 
-  function makeSlug(name) {
-    return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Could not read the selected image.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function processImageFile(file) {
+    if (!file) return null;
+    if (!file.type || !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+      throw new Error('Choose an image (JPG, PNG, or WebP) smaller than 5 MB.');
+    }
+    const rawDataUrl = await readFileAsDataUrl(file);
+    // Keep already-small images untouched; resize/compress larger uploads so localStorage persists reliably.
+    if (rawDataUrl.length <= 180000) return rawDataUrl;
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 800;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round((img.width || 1) * scale));
+          canvas.height = Math.max(1, Math.round((img.height || 1) * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return resolve(rawDataUrl);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        } catch {
+          resolve(rawDataUrl);
+        }
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    });
   }
 
   async function saveProduct(e) {
@@ -1773,6 +1659,7 @@
     err.textContent = '';
 
     const id = $('ap-id').value;
+    const productId = id || ('local-' + Date.now().toString(36));
     const name = $('ap-name').value.trim();
     const category = $('ap-category').value;
     const subcategory = $('ap-subcategory').value || 'all';
@@ -1794,15 +1681,20 @@
     btn.textContent = 'Saving…';
 
     try {
-      // Check localStorage image cache first
-      let cachedImage = null;
-      try { cachedImage = JSON.parse(localStorage.getItem('btech_image_cache') || '{}')[id] || null; } catch { cachedImage = null; }
-      let image = cachedImage || url;
-      if (file) { const reader = new FileReader(); reader.onload = function(e) { const dataUrl = e.target.result; try { const cache = JSON.parse(localStorage.getItem('btech_image_cache') || '{}'); cache[id] = dataUrl; localStorage.setItem('btech_image_cache', JSON.stringify(cache)); } catch { /* ignore */ } }; reader.onerror = function() { /* ignore */ }; reader.readAsDataURL(file); }
-      // if (file) image = await uploadImage(file) || image;
+      const existing = id ? store().getCatalog().find(p => String(p.id) === String(id)) : null;
+      let image = '';
+      if (file) {
+        image = await processImageFile(file);
+        saveImageToCache(productId, image);
+      } else if (url) {
+        image = url;
+        removeImageFromCache(productId);
+      } else {
+        image = admin.editingImage || (existing && existing.image) || getImageFromCache(productId) || FALLBACK_IMAGE;
+      }
 
       const product = {
-        id: id || ('local-' + Date.now().toString(36)),
+        id: productId,
         name,
         category,
         subcategory,
@@ -1819,43 +1711,14 @@
         inStock: $('ap-instock').checked && stock > 0
       };
 
-      const db = client();
-      let savedToSupabase = false;
-      if (admin.session && admin.session.mode === 'supabase' && admin.catalogMode === 'supabase' && db) {
-        try {
-          const catRes = await withTimeout(db.from('categories').select('id').ilike('name', `%${category}%`).maybeSingle(), 6000);
-          const row = {
-            name,
-            price,
-            stock_quantity: stock,
-            image_url: image,
-            is_active: product.inStock
-          };
-          if (catRes.data && catRes.data.id) row.category_id = catRes.data.id;
-          if (description) row.description = description;
-          if (note) row.short_description = note;
-          if (brand) row.brand = brand;
-          if (badge) row.badge = badge;
-          if (!id) {
-            row.sku = 'BT-' + Date.now();
-            row.slug = makeSlug(name) + '-' + Date.now().toString(36);
-          }
-          const res = id
-            ? await withTimeout(db.from('products').update(row).eq('id', id), 7000)
-            : await withTimeout(db.from('products').insert(row).select().single(), 7000);
-          if (res.error) throw res.error;
-          if (!id && res.data && res.data.id) product.id = String(res.data.id);
-          savedToSupabase = true;
-        } catch (dbErr) {
-          toast('Saved locally', 'Supabase did not accept the change (' + (dbErr.message || 'permission') + '), so it was saved in this browser.');
-        }
-      }
-
       const catalog = store().getCatalog().slice();
       const idx = catalog.findIndex(p => String(p.id) === String(product.id));
       if (idx >= 0) catalog[idx] = product;
       else catalog.unshift(product);
-      store().setCatalog(catalog, !savedToSupabase);
+      const persisted = store().setCatalog(catalog, true);
+      if (persisted === false) {
+        throw new Error('Browser storage is full. Try a smaller photo or an image URL.');
+      }
 
       closeProductEditor();
       renderPanel();
@@ -1868,24 +1731,14 @@
     }
   }
 
-  async function deleteProduct(id) {
+  function deleteProduct(id) {
     const product = store().getCatalog().find(p => String(p.id) === String(id));
     if (!product) return;
     if (!window.confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
 
-    const db = client();
-    let removedOnline = false;
-    if (admin.session && admin.session.mode === 'supabase' && admin.catalogMode === 'supabase' && db) {
-      try {
-        const res = await withTimeout(db.from('products').delete().eq('id', id), 7000);
-        if (res.error) throw res.error;
-        removedOnline = true;
-      } catch (dbErr) {
-        toast('Removed locally', 'Supabase did not allow the delete (' + (dbErr.message || 'permission') + '); removed in this browser only.');
-      }
-    }
+    removeImageFromCache(id);
     const catalog = store().getCatalog().filter(p => String(p.id) !== String(id));
-    store().setCatalog(catalog, !removedOnline);
+    store().setCatalog(catalog, true);
     renderPanel();
     toast('Product deleted', `${product.name} was removed.`);
   }
@@ -1893,7 +1746,6 @@
   /* ---------------- Wiring ---------------- */
   function init() {
     if (!store()) return;
-    if (admin.session && admin.session.mode === 'supabase') loadLiveCatalog();
     const openBtn = $('admin-open-btn');
     if (openBtn) openBtn.addEventListener('click', openAdminEntry);
     const footerBtn = $('footer-admin-btn');
@@ -1942,16 +1794,25 @@
       });
     });
     $('ap-category').addEventListener('change', () => syncSubcategories());
+    $('ap-image').addEventListener('input', (e) => {
+      if ($('ap-image-file').files[0]) return;
+      const preview = $('ap-preview');
+      const nextUrl = e.target.value.trim() || admin.editingImage;
+      if (nextUrl) { preview.src = nextUrl; preview.hidden = false; }
+      else { preview.removeAttribute('src'); preview.hidden = true; }
+    });
     $('ap-image-file').addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      if (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
-        $('admin-product-error').textContent = 'Choose an image smaller than 5 MB.';
+      if (!file.type || !file.type.startsWith('image/') || file.size > 5 * 1024 * 1024) {
+        $('admin-product-error').textContent = 'Choose an image (JPG, PNG, or WebP) smaller than 5 MB.';
         e.target.value = '';
         return;
       }
+      revokePreviewUrl();
+      admin.previewObjectUrl = URL.createObjectURL(file);
       const preview = $('ap-preview');
-      preview.src = URL.createObjectURL(file);
+      preview.src = admin.previewObjectUrl;
       preview.hidden = false;
       $('admin-product-error').textContent = '';
     });
@@ -1972,7 +1833,7 @@
     });
   }
 
-  window.BTechAdmin = { init, openLogin: openAdminEntry, refreshOrders, syncStock: syncStockToSupabase };
+  window.BTechAdmin = { init, openLogin: openAdminEntry, refreshOrders };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

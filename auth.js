@@ -38,6 +38,10 @@
       return Array.isArray(u) ? u : [];
     } catch { return []; }
   }
+  function syncBodyScroll() {
+    const anyOpen = !!document.querySelector('.modal.open, .product-popup.open, .cart-drawer.open, .nav-drawer.open');
+    document.body.classList.toggle('no-scroll', anyOpen);
+  }
 
   function renderFooter() {
     const el = $('nav-drawer-footer');
@@ -67,17 +71,13 @@
     syncMode();
     $('auth-modal').classList.add('open');
     $('auth-modal').setAttribute('aria-hidden', 'false');
-    document.body.classList.add('no-scroll');
+    syncBodyScroll();
     setTimeout(() => $('auth-email').focus(), 50);
   }
   function closeAuth() {
     $('auth-modal').classList.remove('open');
     $('auth-modal').setAttribute('aria-hidden', 'true');
-    if (!$('admin-login-modal').classList.contains('open') &&
-        !$('admin-product-modal').classList.contains('open') &&
-        !$('nav-drawer').classList.contains('open')) {
-      document.body.classList.remove('no-scroll');
-    }
+    syncBodyScroll();
   }
   function syncMode() {
     const signup = mode === 'signup';
