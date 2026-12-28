@@ -2057,13 +2057,11 @@ html[data-theme="dark"] .admin-danger-card { background: var(--white); }
   .sale-details-grid .field-compact:nth-child(4) { grid-column: span 1; }
 }
 
-/* Product add form grid responsiveness */
-@media (max-width: 800px) {
-  .form-grid { grid-template-columns: 1fr; gap: 10px; }
-}
+/* Product add form grid responsiveness - gaps only, columns always 1fr 1fr */
 @media (max-width: 560px) {
   .form-grid { gap: 8px; }
 }
 @media (max-width: 420px) {
   .form-grid { gap: 6px; }
+  .form-grid .field-compact .field-input { min-height: 32px; } /* tighter on narrow phones */}
 }
