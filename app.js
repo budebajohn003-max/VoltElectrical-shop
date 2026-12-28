@@ -1248,7 +1248,7 @@ function applyTheme(theme) {
     btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', next === 'dark' ? '#0d1a17' : '#0b6b5a');
+  if (meta) meta.setAttribute('content', next === 'dark' ? '#0d1a17' : '#c45444');
 }
 function loadTheme() {
   try {
