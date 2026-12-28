@@ -1587,7 +1587,21 @@
     }), 15000);
     const data = await res.json();
     if (!res.ok || !data.secure_url) throw new Error(data.error && data.error.message || 'Photo upload failed. You can paste an image URL instead.');
-    return data.secure_url;
+    const url = data.secure_url;
+    // Also save to localStorage image cache
+    try {
+      const cache = JSON.parse(localStorage.getItem('btech_image_cache') || '{}');
+      cache[id] = url;
+      localStorage.setItem('btech_image_cache', JSON.stringify(cache));
+    } catch { /* ignore */ }
+    return url;
+  }
+
+  function getImageFromCache(id) {
+    try {
+      const cache = JSON.parse(localStorage.getItem('btech_image_cache') || '{}');
+      return cache[id];
+    } catch { return null; }
   }
 
   async function saveProduct(e) {
@@ -1618,7 +1632,11 @@
     btn.textContent = 'Saving…';
 
     try {
-      let image = url || (id ? (store().getCatalog().find(p => String(p.id) === String(id)) || {}).image : '') || FALLBACK_IMAGE;
+      // Check localStorage image cache first
+      let cachedImage = null;
+      try { cachedImage = JSON.parse(localStorage.getItem('btech_image_cache') || '{}')[id] || null; } catch { cachedImage = null; }
+      let image = cachedImage || url || (id ? (store().getCatalog().find(p => String(p.id) === String(id)) || {}).image : '') || FALLBACK_IMAGE;
+      if (file) { const uploaded = await uploadImage(file); image = uploaded || image; /* re-save new upload to cache */ try { const cache = JSON.parse(localStorage.getItem('btech_image_cache') || '{}'); cache[id] = uploaded; localStorage.setItem('btech_image_cache', JSON.stringify(cache)); } catch { /* ignore */ } }
       if (file) image = await uploadImage(file) || image;
 
       const product = {
