@@ -767,7 +767,6 @@ button.footer-link { cursor: pointer; }
   .step-icon { width: 32px; height: 32px; margin-bottom: 8px; }
   .step-title { font-size: 13px; }
   .step-text { font-size: 11.5px; }
-  .form-grid { grid-template-columns: 1fr; gap: 10px; }
   .footer-inner { grid-template-columns: 1fr 1fr; gap: 20px; }
   .footer-brand-col { grid-column: span 2; }
 }
@@ -972,9 +971,6 @@ button.footer-link { cursor: pointer; }
   .admin-stats { gap: 8px; }
   .admin-stat { padding: 10px; }
   .admin-stat strong { font-size: 17px; }
-  .form-grid { grid-template-columns: 1fr; }
-}
-
 /* ============================================================================
    Sidebar drawer (hamburger menu) — nav + Log in / Sign up at bottom
    ============================================================================ */
