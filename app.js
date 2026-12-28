@@ -512,8 +512,11 @@ function stockOf(p) {
   return p.inStock === false ? 0 : 10;
 }
 function normalizeProduct(p) {
+  // preserve image field
+  const img = p.image;
   const stock = stockOf(p);
-  return { ...p, stock, inStock: p.inStock === false ? false : stock > 0 };
+  const result = { ...p, stock, inStock: p.inStock === false ? false : stock > 0 };
+  return result;
 }
 function loadLocalCatalog() {
   try {
@@ -539,6 +542,10 @@ function applyStockChanges(changes) {
     return { ...p, stock: next, inStock: next > 0 };
   });
   setCatalog(catalog, true);
+  const changedIds = [...deltas.keys()];
+  if (window.BTechAdmin && typeof window.BTechAdmin.syncStock === 'function') {
+    try { window.BTechAdmin.syncStock(changedIds); } catch (err) { /* local stock still updated */ }
+  }
 }
 function setCatalog(items, persist = false) {
   if (!Array.isArray(items)) return;
