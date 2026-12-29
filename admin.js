@@ -178,36 +178,165 @@
     else renderOrders();
   }
 
+  function findCatalogProduct(productId, productName) {
+    const catalog = store().getCatalog();
+    if (productId != null && productId !== '') {
+      const byId = catalog.find(p => String(p.id) === String(productId));
+      if (byId) return byId;
+    }
+    if (productName) {
+      const target = String(productName).trim().toLowerCase();
+      return catalog.find(p => String(p.name || '').trim().toLowerCase() === target) || null;
+    }
+    return null;
+  }
+
   function renderOverview() {
     const items = store().getCatalog();
     const orders = store().getOrders ? store().getOrders() : [];
-    const totalSales = orders.reduce((s, o) => s + Number(o.total || 0), 0);
-    const lowStock = items.filter(p => stockCount(p) <= 5).length;
+    const sales = loadSales();
+    const today = todayInput();
+
+    const recordedRevenue = sales.reduce((s, x) => s + (Number(x.soldPrice) || 0) * (Number(x.quantity) || 0), 0);
+    const ordersRevenue = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const totalSalesValue = recordedRevenue + ordersRevenue;
+
+    let todayRevenue = 0;
+    let todayQty = 0;
+    sales.forEach(x => {
+      if ((localDateKey(x.date) || localDateKey(x.createdAt)) === today) {
+        const q = Number(x.quantity) || 0;
+        todayQty += q;
+        todayRevenue += (Number(x.soldPrice) || 0) * q;
+      }
+    });
+    orders.forEach(o => {
+      if ((localDateKey(o.createdAt) || localDateKey(o.date)) === today) {
+        todayRevenue += Number(o.total) || 0;
+        todayQty += (o.items || []).reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
+      }
+    });
+
+    const totalStockLeft = items.reduce((s, p) => s + stockCount(p), 0);
+    const outOfStock = items.filter(p => p.inStock === false || stockCount(p) <= 0).length;
+    const lowStock = items.filter(p => stockCount(p) > 0 && stockCount(p) <= 5).length;
+
+    const recentSales = sales
+      .slice()
+      .sort((a, b) => {
+        const dc = String(b.date || '').localeCompare(String(a.date || ''));
+        return dc !== 0 ? dc : String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      })
+      .slice(0, 6);
+
+    const stockAlerts = items
+      .filter(p => p.inStock === false || stockCount(p) <= 5)
+      .sort((a, b) => stockCount(a) - stockCount(b) || String(a.name || '').localeCompare(String(b.name || '')))
+      .slice(0, 6);
+
     $('admin-panel-content').innerHTML = `
       <div class="admin-stats">
-        <div class="admin-stat"><span>Products</span><strong>${items.length}</strong></div>
-        <div class="admin-stat"><span>Orders (this browser)</span><strong>${orders.length}</strong></div>
-        <div class="admin-stat"><span>Sales recorded</span><strong>${cash(totalSales)}</strong></div>
-        <div class="admin-stat"><span>Sales record entries</span><strong>${loadSales().length}</strong></div>
-        <div class="admin-stat"><span>Low stock (≤5)</span><strong>${lowStock}</strong></div>
+        <div class="admin-stat">
+          <span>Today's sales</span>
+          <strong>${cash(todayRevenue)}</strong>
+          <small>${todayQty} qty sold today</small>
+        </div>
+        <div class="admin-stat">
+          <span>Total sales</span>
+          <strong>${cash(totalSalesValue)}</strong>
+          <small>${sales.length} recorded · ${orders.length} online</small>
+        </div>
+        <div class="admin-stat">
+          <span>Qty left in stock</span>
+          <strong>${totalStockLeft}</strong>
+          <small>${items.length} products</small>
+        </div>
+        <div class="admin-stat">
+          <span>Low / out of stock</span>
+          <strong>${lowStock} / ${outOfStock}</strong>
+          <small>${outOfStock ? 'Needs restocking' : (lowStock ? 'Running low' : 'Stock healthy')}</small>
+        </div>
       </div>
       <div class="admin-card">
         <div class="admin-card-head">
-          <h2>Quick actions</h2>
-          <button class="btn btn-primary btn-sm" id="admin-quick-add" type="button">+ Add product</button>
+          <div>
+            <h2>Quick actions</h2>
+            <p class="admin-muted">Record a sale, add a product, or check what is left in stock.</p>
+          </div>
+          <div class="admin-card-head-btns">
+            <button class="btn btn-secondary btn-sm" id="admin-quick-sale" type="button">+ Record sale</button>
+            <button class="btn btn-primary btn-sm" id="admin-quick-add" type="button">+ Add product</button>
+          </div>
         </div>
-        <p class="admin-muted">Add a new product, update prices, or change stock. Every change shows up in the shop immediately.</p>
         <div class="admin-quick-links">
-          <button class="btn btn-secondary btn-sm" data-admin-tab-go="products" type="button">Manage products</button>
-          <button class="btn btn-secondary btn-sm" data-admin-tab-go="orders" type="button">View orders</button>
           <button class="btn btn-secondary btn-sm" data-admin-tab-go="sales" type="button">Sales record</button>
-          <button class="btn btn-secondary btn-sm" data-admin-tab-go="inventory" type="button">Inventory & shop report</button>
+          <button class="btn btn-secondary btn-sm" data-admin-tab-go="inventory" type="button">Inventory &amp; daily sales</button>
+          <button class="btn btn-secondary btn-sm" data-admin-tab-go="products" type="button">Manage products</button>
+          <button class="btn btn-secondary btn-sm" data-admin-tab-go="orders" type="button">Online orders (${orders.length})</button>
+        </div>
+      </div>
+      <div class="admin-overview-grid">
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2>Recent sales <span class="admin-count">${recentSales.length}</span></h2>
+            <button class="admin-link" data-admin-tab-go="sales" type="button">View all</button>
+          </div>
+          ${recentSales.length ? `
+            <div class="admin-tablewrap">
+              <table class="admin-table admin-table-compact">
+                <thead><tr><th>Product</th><th>Date</th><th>Qty sold</th><th>Qty left</th><th>Total sales</th></tr></thead>
+                <tbody>
+                  ${recentSales.map(s => {
+                    const p = findCatalogProduct(s.productId, s.productName);
+                    const qty = Number(s.quantity) || 0;
+                    const left = p ? stockCount(p) : null;
+                    return `
+                      <tr>
+                        <td><strong>${esc(s.productName || 'Product')}</strong></td>
+                        <td>${esc(s.date || '')}</td>
+                        <td>${qty}</td>
+                        <td>${left == null ? '—' : `<span class="admin-stock ${left <= 5 ? 'low' : ''}">${left}</span>`}</td>
+                        <td><strong>${cash((Number(s.soldPrice) || 0) * qty)}</strong></td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : '<p class="admin-muted">No sales recorded yet. Tap "+ Record sale" to start tracking sales and stock.</p>'}
+        </div>
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2>Stock alerts <span class="admin-count">${lowStock + outOfStock}</span></h2>
+            <button class="admin-link" data-admin-tab-go="inventory" type="button">Inventory</button>
+          </div>
+          ${stockAlerts.length ? `
+            <div class="admin-summary-list">
+              ${stockAlerts.map(p => {
+                const left = stockCount(p);
+                const isOut = p.inStock === false || left <= 0;
+                return `
+                  <div class="admin-summary-row">
+                    <div class="admin-summary-main">
+                      <strong>${esc(p.name)}</strong>
+                      <span class="inv-pill ${isOut ? 'out' : 'low'}">${isOut ? 'Out of stock' : 'Low stock'} · ${left} left</span>
+                    </div>
+                    <button class="admin-link" data-restock-product="${esc(p.id)}" type="button">Update</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : '<p class="admin-muted">All products have healthy stock levels.</p>'}
         </div>
       </div>
     `;
     $('admin-quick-add').addEventListener('click', () => openProductEditor(null));
+    $('admin-quick-sale').addEventListener('click', () => openSaleEditor(null));
     $('admin-panel-content').querySelectorAll('[data-admin-tab-go]').forEach(b => {
       b.addEventListener('click', () => openPanel(b.dataset.adminTabGo));
+    });
+    $('admin-panel-content').querySelectorAll('[data-restock-product]').forEach(b => {
+      b.addEventListener('click', () => openProductEditor(b.dataset.restockProduct));
     });
   }
 
@@ -338,11 +467,15 @@
     const grouped = {};
     filtered.forEach(s => {
       const key = s.productName || s.productId || 'Product';
-      if (!grouped[key]) grouped[key] = { qty: 0, count: 0 };
-      grouped[key].qty += Number(s.quantity) || 0;
-      grouped[key].count += 1;
+      if (!grouped[key]) {
+        const prod = findCatalogProduct(s.productId, s.productName);
+        grouped[key] = { qty: 0, revenue: 0, left: prod ? stockCount(prod) : null };
+      }
+      const q = Number(s.quantity) || 0;
+      grouped[key].qty += q;
+      grouped[key].revenue += (Number(s.soldPrice) || 0) * q;
     });
-    const summary = Object.entries(grouped).sort((a, b) => b[1].qty - a[1].qty);
+    const summary = Object.entries(grouped).sort((a, b) => b[1].revenue - a[1].revenue || b[1].qty - a[1].qty);
     const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1);
     const hasFilter = admin.salesSearch.trim() || admin.salesFilter !== 'all';
 
@@ -375,9 +508,12 @@
         </div>
         <div class="admin-tablewrap">
           <table class="admin-table mkeka-table">
-            <thead><tr><th>Product ID</th><th>Product name</th><th>Category</th><th>Selling price</th><th>Sold price</th><th>Quantity sold</th><th>Sale total</th><th>Sold by</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Product ID</th><th>Product name</th><th>Category</th><th>Selling price</th><th>Sold price</th><th>Qty sold</th><th>Qty left</th><th>Total sales</th><th>Sold by</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody>
-              ${shown.length ? shown.map(s => `
+              ${shown.length ? shown.map(s => {
+                const p = findCatalogProduct(s.productId, s.productName);
+                const left = p ? stockCount(p) : null;
+                return `
                 <tr>
                   <td class="admin-id-cell">${esc(s.productId || '—')}</td>
                   <td><strong>${esc(s.productName || 'Product')}</strong></td>
@@ -385,6 +521,7 @@
                   <td>${cash(s.normalPrice)}</td>
                   <td>${cash(s.soldPrice)}</td>
                   <td>${Number(s.quantity) || 0}</td>
+                  <td>${left == null ? '—' : `<span class="admin-stock ${left <= 5 ? 'low' : ''}">${left}</span>`}</td>
                   <td><strong>${cash((Number(s.soldPrice) || 0) * (Number(s.quantity) || 0))}</strong></td>
                   <td>${esc(s.soldBy || 'Admin')}</td>
                   <td>${esc(s.date || '')}${s.createdAt ? `<span class="admin-subline">${esc(new Date(s.createdAt).toLocaleTimeString())}</span>` : ''}</td>
@@ -393,7 +530,8 @@
                     <button class="admin-link danger" data-delete-sale="${esc(s.id)}" type="button">Delete</button>
                   </td>
                 </tr>
-              `).join('') : `<tr><td colspan="10" class="admin-empty">${hasFilter ? 'No sales match your filter.' : 'No sales recorded yet. Tap "Record sale" after you sell a product.'}</td></tr>`}
+              `;
+              }).join('') : `<tr><td colspan="11" class="admin-empty">${hasFilter ? 'No sales match your filter.' : 'No sales recorded yet. Tap "Record sale" after you sell a product.'}</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -413,11 +551,11 @@
       <div class="admin-bottom-grid">
         <div class="admin-card admin-summary-card">
           <div class="admin-card-head">
-            <div class="admin-card-title-row"><h2>Product sale summary</h2><span class="admin-count">${summary.length}</span></div>
+            <div class="admin-card-title-row"><h2>Sales &amp; stock overview</h2><span class="admin-count">${summary.length}</span></div>
             <button class="btn btn-secondary btn-sm" id="admin-sales-summary-pdf" type="button">Export PDF</button>
           </div>
           ${summary.length ? `<div class="admin-summary-list">${summary.map(([name, info]) => `
-            <div class="admin-summary-row"><strong>${esc(name)}</strong><span>${info.qty} sold · ${info.count} ${info.count === 1 ? 'time' : 'times'}</span></div>
+            <div class="admin-summary-row"><strong>${esc(name)}</strong><span>${info.qty} sold · ${info.left == null ? '—' : `${info.left} left`} · <strong>${cash(info.revenue)}</strong></span></div>
           `).join('')}</div>` : '<p class="admin-muted">No records yet.</p>'}
         </div>
         <aside class="admin-danger-card">
