@@ -2050,6 +2050,7 @@
     }).join('');
 
     $('admin-panel-content').innerHTML = `
+      <div class="inventory-dashboard">
       <div class="admin-card mkeka-card">
         <div class="admin-card-head">
           <div>
@@ -2105,6 +2106,7 @@
             <span>${r.stockLeft} left · <span class="inv-pill ${r.inStock && r.stockLeft > 0 ? 'low' : 'out'}">${esc(stockStatus(r))}</span></span>
           </div>
         `).join('')}</div>` : '<p class="admin-muted">All products have healthy stock levels.</p>'}
+      </div>
       </div>
     `;
 

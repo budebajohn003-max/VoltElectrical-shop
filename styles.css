@@ -2290,3 +2290,36 @@ html[data-theme="dark"] .analytics-area { fill: rgba(53, 183, 156, 0.13); }
 @media (prefers-reduced-motion: reduce) {
   .whatsapp-float { transition: none; }
 }
+
+/* Inventory dashboard shrinks to the available viewport */
+.inventory-dashboard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+.inventory-dashboard > .admin-card,
+.inventory-dashboard .admin-card-head,
+.inventory-dashboard .admin-card-head > div,
+.inventory-dashboard .admin-tablewrap { min-width: 0; }
+.inventory-dashboard > .admin-card + .admin-card { margin-top: 0; }
+.inventory-dashboard .admin-card-head { flex-wrap: wrap; align-items: flex-start; }
+.inventory-dashboard .admin-card-head .admin-muted { max-width: 76ch; }
+.inventory-dashboard .admin-tools { flex-wrap: wrap; min-width: 0; }
+.inventory-dashboard .admin-tools .field-input { flex: 1 1 220px; min-width: 0; }
+.inventory-dashboard .admin-tablewrap { max-width: 100%; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.inventory-dashboard .inv-stats { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.inventory-dashboard .inv-stats .admin-stat { min-width: 0; padding-inline: clamp(5px, 1vw, 12px); }
+.inventory-dashboard .inv-stats .admin-stat span { font-size: clamp(9px, 0.9vw, 11.5px); overflow-wrap: anywhere; }
+.inventory-dashboard .inv-stats .admin-stat strong { min-width: 0; font-size: clamp(11px, 1.4vw, 18px); overflow-wrap: anywhere; }
+.inventory-dashboard .admin-total-band { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+@media (max-width: 680px) {
+  .inventory-dashboard { gap: 10px; }
+  .inventory-dashboard .admin-card-head-btns,
+  .inventory-dashboard .admin-card-head > .btn { flex-shrink: 1; }
+  .inventory-dashboard .inv-stats { gap: 5px; }
+  .inventory-dashboard .inv-stats .admin-stat { padding: 7px 5px; }
+  .inventory-dashboard .inv-stats .admin-stat span { font-size: clamp(8px, 2.5vw, 10px); }
+  .inventory-dashboard .inv-stats .admin-stat strong { font-size: clamp(9px, 3vw, 12px); }
+}
