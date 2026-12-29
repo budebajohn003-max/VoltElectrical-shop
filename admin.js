@@ -1075,8 +1075,24 @@
     }
   };
 
+  function exportHistoryGroup(kind) {
+    return kind === 'sales' || kind === 'daily' ? 'excel' : kind;
+  }
+
+  function exportHistoryTitle(kind) {
+    const group = exportHistoryGroup(kind);
+    if (group === 'excel') return 'Previous Excel exports';
+    if (group === 'report') return 'Previous shop reports';
+    if (group === 'pdf') return 'Previous PDF exports';
+    return 'Previous exports';
+  }
+
   function exportHistoryList() {
-    return admin.exportHistory.slice().reverse();
+    const group = exportHistoryGroup(admin.exportKind);
+    return admin.exportHistory
+      .map((item, index) => ({ item, index }))
+      .filter(entry => exportHistoryGroup(entry.item.kind) === group)
+      .reverse();
   }
 
   function renderExportHistory() {
@@ -1084,10 +1100,10 @@
     if (!box) return;
     const list = exportHistoryList();
     if (!list.length) {
-      box.innerHTML = '<div class="export-history-empty">No previous exports yet.</div>';
+      box.innerHTML = `<div class="export-history-empty">No previous ${esc(exportHistoryGroup(admin.exportKind) === 'excel' ? 'Excel exports' : (admin.exportKind === 'report' ? 'shop reports' : 'PDF exports'))} yet.</div>`;
       return;
     }
-    box.innerHTML = list.map((item, viewIndex) => `
+    box.innerHTML = list.map(({ item, index }) => `
       <div class="export-history-item">
         <span>
           <strong>${esc(item.name)}</strong>
@@ -1095,7 +1111,7 @@
         </span>
         <div class="export-history-actions">
           <small>${esc(new Date(item.createdAt).toLocaleString())}</small>
-          <button class="btn btn-secondary btn-sm export-history-again" type="button" data-export-history-index="${admin.exportHistory.length - 1 - viewIndex}">${item.archiveUnavailable || !item.id ? 'Rebuild export' : 'Export again'}</button>
+          <button class="btn btn-secondary btn-sm export-history-again" type="button" data-export-history-index="${index}">${item.archiveUnavailable || !item.id ? 'Rebuild export' : 'Export again'}</button>
         </div>
       </div>
     `).join('');
@@ -1141,6 +1157,7 @@
     admin.exportKind = kind;
     $('admin-export-title').textContent = meta.title;
     $('admin-export-desc').innerHTML = meta.desc;
+    $('admin-export-history-title').textContent = exportHistoryTitle(kind);
     $('admin-export-name').value = '';
     $('admin-export-error').textContent = '';
     $('admin-export-name').classList.remove('invalid');
