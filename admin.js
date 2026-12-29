@@ -166,7 +166,7 @@
   }
 
   function refreshOrders() {
-    if (admin.session && admin.tab === 'orders' && store().getOrders) renderPanel();
+    if (admin.session && (admin.tab === 'orders' || admin.tab === 'overview') && store().getOrders) renderPanel();
   }
 
   function renderPanel() {
@@ -189,6 +189,105 @@
       return catalog.find(p => String(p.name || '').trim().toLowerCase() === target) || null;
     }
     return null;
+  }
+
+  function buildOverviewAnalytics(sales, orders) {
+    const dayKey = (offset) => {
+      const date = new Date();
+      date.setHours(12, 0, 0, 0);
+      date.setDate(date.getDate() + offset);
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    };
+    const daily = new Map();
+    for (let offset = -6; offset <= 0; offset++) {
+      const date = dayKey(offset);
+      daily.set(date, { date, revenue: 0, quantity: 0, orders: 0 });
+    }
+    const today = dayKey(0);
+    const weekStart = dayKey(-6);
+    const previousStart = dayKey(-13);
+    const previousEnd = dayKey(-7);
+    const monthStart = dayKey(-29);
+    let previousRevenue = 0;
+    let weeklyOrders = 0;
+    const products = new Map();
+    const addProduct = (id, name, date, qty, revenue) => {
+      if (date < monthStart || date > today) return;
+      const key = String(id || name || 'product');
+      const item = products.get(key) || { name: name || 'Product', quantity: 0, revenue: 0 };
+      item.quantity += qty;
+      item.revenue += revenue;
+      products.set(key, item);
+    };
+
+    sales.forEach((sale) => {
+      const date = localDateKey(sale.date) || localDateKey(sale.createdAt);
+      if (!date) return;
+      const quantity = Number(sale.quantity) || 0;
+      const revenue = (Number(sale.soldPrice) || 0) * quantity;
+      const day = daily.get(date);
+      if (day) { day.revenue += revenue; day.quantity += quantity; }
+      if (date >= previousStart && date <= previousEnd) previousRevenue += revenue;
+      addProduct(sale.productId, sale.productName, date, quantity, revenue);
+    });
+
+    orders.forEach((order) => {
+      const date = localDateKey(order.createdAt) || localDateKey(order.date);
+      if (!date) return;
+      const quantity = (order.items || []).reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+      const revenue = Number(order.total) || 0;
+      const day = daily.get(date);
+      if (day) { day.revenue += revenue; day.quantity += quantity; day.orders += 1; }
+      if (date >= weekStart && date <= today) weeklyOrders += 1;
+      (order.items || []).forEach((item) => {
+        const qty = Number(item.qty) || 0;
+        const lineRevenue = item.lineTotal != null ? Number(item.lineTotal) : (Number(item.price) || 0) * qty;
+        addProduct(item.productId || item.id, item.name || item.productName, date, qty, Number.isFinite(lineRevenue) ? lineRevenue : 0);
+      });
+    });
+
+    const days = Array.from(daily.values());
+    const weeklyRevenue = days.reduce((sum, day) => sum + day.revenue, 0);
+    const weeklyQuantity = days.reduce((sum, day) => sum + day.quantity, 0);
+    const bestProducts = Array.from(products.values())
+      .sort((a, b) => b.revenue - a.revenue || b.quantity - a.quantity)
+      .slice(0, 5);
+    return { days, weeklyRevenue, weeklyQuantity, weeklyOrders, previousRevenue, bestProducts };
+  }
+
+  function compactCash(value) {
+    const amount = Math.max(0, Number(value) || 0);
+    if (amount >= 1000000) return `TSh ${(amount / 1000000).toFixed(amount >= 10000000 ? 0 : 1)}m`;
+    if (amount >= 1000) return `TSh ${(amount / 1000).toFixed(amount >= 100000 ? 0 : 1)}k`;
+    return `TSh ${Math.round(amount)}`;
+  }
+
+  function renderRevenueChart(days) {
+    const width = 640;
+    const height = 220;
+    const left = 66;
+    const right = 628;
+    const top = 15;
+    const bottom = 184;
+    const max = Math.max(1, ...days.map(day => day.revenue));
+    const x = (index) => left + (index * (right - left) / Math.max(1, days.length - 1));
+    const y = (value) => bottom - ((value / max) * (bottom - top));
+    const points = days.map((day, index) => `${x(index).toFixed(1)},${y(day.revenue).toFixed(1)}`);
+    const line = points.join(' ');
+    const area = `M${left},${bottom} L${points.join(' L')} L${right},${bottom} Z`;
+    const ticks = [0, max / 2, max];
+    const grid = ticks.map(value => {
+      const yy = y(value).toFixed(1);
+      return `<line x1="${left}" y1="${yy}" x2="${right}" y2="${yy}" class="analytics-gridline"/><text x="${left - 8}" y="${Number(yy) + 3}" text-anchor="end" class="analytics-axis-label">${esc(compactCash(value))}</text>`;
+    }).join('');
+    const labels = days.map((day, index) => {
+      const [year, month, date] = day.date.split('-').map(Number);
+      const label = new Date(year, month - 1, date, 12).toLocaleDateString(undefined, { weekday: 'short' });
+      return `<text x="${x(index).toFixed(1)}" y="${height - 8}" text-anchor="middle" class="analytics-axis-label">${esc(label)}</text>`;
+    }).join('');
+    const dots = days.map((day, index) => `<circle cx="${x(index).toFixed(1)}" cy="${y(day.revenue).toFixed(1)}" r="3.5" class="analytics-dot"><title>${esc(day.date)}: ${esc(cash(day.revenue))}</title></circle>`).join('');
+    return `<svg class="sales-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Sales revenue trend for the last seven days">${grid}<path d="${area}" class="analytics-area"/><polyline points="${line}" class="analytics-line"/>${dots}${labels}</svg>`;
   }
 
   function renderOverview() {
@@ -233,6 +332,15 @@
       .filter(p => p.inStock === false || stockCount(p) <= 5)
       .sort((a, b) => stockCount(a) - stockCount(b) || String(a.name || '').localeCompare(String(b.name || '')))
       .slice(0, 6);
+    const analytics = buildOverviewAnalytics(sales, orders);
+    const previousDelta = analytics.weeklyRevenue - analytics.previousRevenue;
+    const previousPercent = analytics.previousRevenue > 0
+      ? Math.round((previousDelta / analytics.previousRevenue) * 100)
+      : (analytics.weeklyRevenue > 0 ? null : 0);
+    const trendLabel = previousPercent == null
+      ? 'New sales this week'
+      : `${previousDelta > 0 ? '+' : ''}${previousPercent}% vs previous 7 days`;
+    const bestRevenue = Math.max(1, ...analytics.bestProducts.map(product => product.revenue));
 
     $('admin-panel-content').innerHTML = `
       <div class="admin-stats">
@@ -256,6 +364,39 @@
           <strong>${lowStock} / ${outOfStock}</strong>
           <small>${outOfStock ? 'Needs restocking' : (lowStock ? 'Running low' : 'Stock healthy')}</small>
         </div>
+      </div>
+      <div class="admin-analytics-grid">
+        <section class="admin-card analytics-card">
+          <div class="admin-card-head">
+            <div>
+              <h2>Sales trend <span class="admin-count">7 days</span></h2>
+              <p class="admin-muted">Daily revenue from recorded sales and online orders on this device.</p>
+            </div>
+            <strong class="analytics-total">${cash(analytics.weeklyRevenue)}</strong>
+          </div>
+          ${renderRevenueChart(analytics.days)}
+          <div class="analytics-foot">
+            <span>${analytics.weeklyQuantity} items sold · ${analytics.weeklyOrders} online orders</span>
+            <span class="analytics-change ${previousDelta < 0 ? 'down' : 'up'}">${esc(trendLabel)}</span>
+          </div>
+        </section>
+        <section class="admin-card analytics-card">
+          <div class="admin-card-head">
+            <div>
+              <h2>Top products <span class="admin-count">30 days</span></h2>
+              <p class="admin-muted">Ranked by sales value from records and online orders.</p>
+            </div>
+            <button class="admin-link" data-admin-tab-go="inventory" type="button">Full report</button>
+          </div>
+          ${analytics.bestProducts.length ? `<div class="analytics-rank-list">${analytics.bestProducts.map((product, index) => `
+            <div class="analytics-rank-row">
+              <span class="analytics-rank-number">${index + 1}</span>
+              <div class="analytics-rank-main">
+                <div class="analytics-rank-meta"><strong>${esc(product.name)}</strong><span>${product.quantity} sold · ${cash(product.revenue)}</span></div>
+                <div class="analytics-track"><span style="width:${Math.max(4, Math.round((product.revenue / bestRevenue) * 100))}%"></span></div>
+              </div>
+            </div>`).join('')}</div>` : '<p class="admin-muted analytics-empty">Product rankings will appear after sales or online orders are recorded.</p>'}
+        </section>
       </div>
       <div class="admin-card">
         <div class="admin-card-head">
@@ -1627,11 +1768,11 @@
           <button class="btn btn-primary btn-sm" id="admin-inv-export" type="button">Export shop report</button>
         </div>
         <div class="admin-stats inv-stats">
-          <div class="admin-stat"><span>Quantity left</span><strong>${totalStock}</strong></div>
-          <div class="admin-stat"><span>Stock value</span><strong>${cash(stockValue)}</strong></div>
-          <div class="admin-stat"><span>Total sold</span><strong>${totalSold}</strong></div>
-          <div class="admin-stat"><span>Sales value</span><strong>${cash(totalRevenue)}</strong></div>
-          <div class="admin-stat"><span>Low / out of stock</span><strong>${lowCount} / ${outCount}</strong></div>
+          <div class="admin-stat"><span>Stock left</span><strong>${totalStock}</strong></div>
+          <div class="admin-stat"><span>Stock value</span><strong title="${esc(cash(stockValue))}">${esc(compactCash(stockValue))}</strong></div>
+          <div class="admin-stat"><span>Sold</span><strong>${totalSold}</strong></div>
+          <div class="admin-stat"><span>Sales value</span><strong title="${esc(cash(totalRevenue))}">${esc(compactCash(totalRevenue))}</strong></div>
+          <div class="admin-stat"><span>Low / out</span><strong>${lowCount} / ${outCount}</strong></div>
         </div>
         <div class="admin-tools">
           <input class="field-input" id="admin-inv-search" type="search" placeholder="Search inventory by product or category" value="${esc(admin.invSearch)}">
