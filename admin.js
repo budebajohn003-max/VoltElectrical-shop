@@ -1166,18 +1166,17 @@
     const filterLabel = admin.salesFilter === 'product' ? 'Product name' : (admin.salesFilter === 'date' ? 'Date' : 'All fields');
     const searchLabel = admin.salesSearch.trim() ? `"${admin.salesSearch.trim()}" (${filterLabel})` : 'All sales records';
 
+    const catalog = store().getCatalog();
+    const byId = new Map(catalog.map(p => [String(p.id), p]));
+    const byName = new Map(catalog.map(p => [String(p.name || '').trim().toLowerCase(), p]));
+    const stockLeftFor = (s) => {
+      const p = (s.productId && byId.get(String(s.productId))) ||
+        (s.productName && byName.get(String(s.productName).trim().toLowerCase()));
+      return p ? String(stockCount(p)) : '—';
+    };
+
     const totalValue = sales.reduce((sum, s) => sum + (Number(s.soldPrice) || 0) * (Number(s.quantity) || 0), 0);
     const totalQty = sales.reduce((sum, s) => sum + (Number(s.quantity) || 0), 0);
-
-    const grouped = {};
-    sales.forEach(s => {
-      const key = s.productName || s.productId || 'Product';
-      if (!grouped[key]) grouped[key] = { qty: 0, count: 0, revenue: 0, category: s.category || '' };
-      grouped[key].qty += Number(s.quantity) || 0;
-      grouped[key].count += 1;
-      grouped[key].revenue += (Number(s.soldPrice) || 0) * (Number(s.quantity) || 0);
-    });
-    const summary = Object.entries(grouped).sort((a, b) => b[1].qty - a[1].qty || b[1].revenue - a[1].revenue);
 
     const escHtml = (v) => String(v == null ? '' : v)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -1185,33 +1184,26 @@
 
     const money = (n) => `TSh ${Number(n || 0).toLocaleString('en-US')}`;
 
-    const summaryRows = summary.map(([name, info], i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td><strong>${escHtml(name)}</strong><div class="muted">${escHtml(categoryName(info.category || ''))}</div></td>
-        <td class="num">${info.qty}</td>
-        <td class="num">${info.count}</td>
-        <td class="num"><strong>${escHtml(money(info.revenue))}</strong></td>
-      </tr>`).join('');
-
-    const detailRows = sales.map((s, i) => `
+    const detailRows = sales.map((s, i) => {
+      const qty = Number(s.quantity) || 0;
+      const lineTotal = (Number(s.soldPrice) || 0) * qty;
+      return `
       <tr>
         <td>${i + 1}</td>
         <td>${escHtml(s.date || '')}</td>
-        <td><strong>${escHtml(s.productName || 'Product')}</strong></td>
-        <td>${escHtml(categoryName(s.category || ''))}</td>
-        <td class="num">${Number(s.quantity) || 0}</td>
-        <td class="num">${escHtml(money(s.normalPrice))}</td>
+        <td><strong>${escHtml(s.productName || 'Product')}</strong><div class="muted">${escHtml(categoryName(s.category || ''))}</div></td>
+        <td class="num">${qty}</td>
+        <td class="num">${escHtml(stockLeftFor(s))}</td>
         <td class="num">${escHtml(money(s.soldPrice))}</td>
-        <td class="num"><strong>${escHtml(money((Number(s.soldPrice) || 0) * (Number(s.quantity) || 0)))}</strong></td>
-        <td>${escHtml(s.soldBy || 'Admin')}</td>
-      </tr>`).join('');
+        <td class="num"><strong>${escHtml(money(lineTotal))}</strong></td>
+      </tr>`;
+    }).join('');
 
     const html = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>B-Tech Product Sale Summary ${escHtml(docDateIso)}</title>
+  <title>B-Tech Sales Report ${escHtml(docDateIso)}</title>
   <style>
     @page { size: A4 portrait; margin: 14mm; }
     * { box-sizing: border-box; }
@@ -1222,7 +1214,7 @@
     .doc-title { margin: 10px 0 4px; font-size: 18px; font-weight: 700; color: #182321; }
     .doc-meta { text-align: right; font-size: 10.5px; color: #42524f; }
     .doc-meta strong { color: #182321; }
-    .meta-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+    .meta-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
     .meta-card { border: 1px solid #d7e3e0; border-radius: 8px; padding: 10px; background: #f7fbfa; }
     .meta-card span { display: block; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #5a6a67; margin-bottom: 4px; }
     .meta-card strong { display: block; font-size: 15px; color: #182321; }
@@ -1231,6 +1223,7 @@
     table { width: 100%; border-collapse: collapse; margin-top: 6px; }
     th, td { border: 1px solid #d7e3e0; padding: 7px 6px; vertical-align: top; text-align: left; }
     th { background: #eef6f4; color: #29403c; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+    tfoot th { background: #f7fbfa; color: #182321; font-size: 10px; }
     .num { text-align: right; white-space: nowrap; }
     .footer { margin-top: 18px; padding-top: 10px; border-top: 1px solid #d7e3e0; display: flex; justify-content: space-between; gap: 12px; font-size: 9.5px; color: #5a6a67; }
     .note { margin-top: 10px; font-size: 9.5px; color: #5a6a67; }
@@ -1244,8 +1237,8 @@
   <div class="header">
     <div>
       <p class="brand">B-Tech Electronics</p>
-      <p class="subtitle">Sales record / product sale summary</p>
-      <h1 class="doc-title">Product Sale Summary Report</h1>
+      <p class="subtitle">Sales report</p>
+      <h1 class="doc-title">Sales Report</h1>
       <p class="subtitle">Filter: ${escHtml(searchLabel)}</p>
     </div>
     <div class="doc-meta">
@@ -1256,28 +1249,39 @@
   </div>
 
   <div class="meta-grid">
-    <div class="meta-card"><span>Total sales value</span><strong>${escHtml(money(totalValue))}</strong></div>
-    <div class="meta-card"><span>Products sold</span><strong>${totalQty}</strong></div>
-    <div class="meta-card"><span>Sale entries</span><strong>${sales.length}</strong></div>
-    <div class="meta-card"><span>Products in summary</span><strong>${summary.length}</strong></div>
+    <div class="meta-card"><span>Total sales</span><strong>${escHtml(money(totalValue))}</strong></div>
+    <div class="meta-card"><span>Total qty sold</span><strong>${totalQty}</strong></div>
+    <div class="meta-card"><span>Sales records</span><strong>${sales.length}</strong></div>
   </div>
-
-  <h2 class="section-title">Product sale summary</h2>
-  <table>
-    <thead><tr><th style="width:36px">#</th><th>Product</th><th class="num" style="width:90px">Qty sold</th><th class="num" style="width:90px">Times sold</th><th class="num" style="width:130px">Sales value</th></tr></thead>
-    <tbody>${summaryRows || '<tr><td colspan="5">No records.</td></tr>'}</tbody>
-    <tfoot><tr><th colspan="2">TOTAL</th><th class="num">${totalQty}</th><th class="num">${sales.length}</th><th class="num">${escHtml(money(totalValue))}</th></tr></tfoot>
-  </table>
 
   <h2 class="section-title">Sales records included</h2>
   <table>
-    <thead><tr><th style="width:30px">#</th><th style="width:78px">Date</th><th>Product</th><th>Category</th><th class="num" style="width:40px">Qty</th><th class="num" style="width:90px">Normal price</th><th class="num" style="width:90px">Sold price</th><th class="num" style="width:95px">Total</th><th style="width:80px">Sold by</th></tr></thead>
+    <thead>
+      <tr>
+        <th style="width:30px">#</th>
+        <th style="width:82px">Date</th>
+        <th>Product</th>
+        <th class="num" style="width:74px">Qty sold</th>
+        <th class="num" style="width:74px">Qty left</th>
+        <th class="num" style="width:98px">Sold price</th>
+        <th class="num" style="width:110px">Total sales</th>
+      </tr>
+    </thead>
     <tbody>${detailRows}</tbody>
+    <tfoot>
+      <tr>
+        <th colspan="3">TOTAL</th>
+        <th class="num">${totalQty}</th>
+        <th class="num">&mdash;</th>
+        <th class="num">&mdash;</th>
+        <th class="num">${escHtml(money(totalValue))}</th>
+      </tr>
+    </tfoot>
   </table>
 
-  <p class="note">This document was generated from B-Tech Electronics admin sales records on this device. Quantities shown reflect the selected sales records at the time of export.</p>
+  <p class="note"><strong>Qty sold</strong> is the quantity sold on that date. <strong>Qty left</strong> is the current stock remaining in the shop at the time of export.</p>
   <div class="footer">
-    <div>B-Tech Electronics · Product Sale Summary</div>
+    <div>B-Tech Electronics · Sales Report</div>
     <div>Document date: ${escHtml(docDate)}</div>
   </div>
 </body>
