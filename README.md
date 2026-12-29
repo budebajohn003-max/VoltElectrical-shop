@@ -33,7 +33,7 @@ No build step is needed — it is a static site (`index.html`, `styles.css`, `ap
 - **WhatsApp sharing** — "Share" button on every product detail page opens WhatsApp with the
   product name, price and link.
 - **Send order on WhatsApp** — after placing an order, the success page can send the full order
-  summary to the shop's WhatsApp (`255700000000`).
+  summary to the shop's WhatsApp (`255755263185`).
 - Search, local customer accounts, and the bag drawer still work. Customer login/sign up is in
   the menu (hamburger icon → Log in / Sign up).
 

@@ -429,7 +429,7 @@ const PRODUCTS = [
 /* ============================================
    STATE & HELPERS
    ============================================ */
-const STORE_WHATSAPP = '255700000000';
+const STORE_WHATSAPP = '255755263185';
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1550985543-49bee3167284?auto=format&fit=crop&w=650&q=80';
 const BROKEN_IMAGE_URLS = new Set([
   'https://images.unsplash.com/photo-1609592806596-b43bada2f4c2?w=900&q=80&auto=format&fit=crop'
