@@ -1388,6 +1388,80 @@ function handleRoute(route) {
 }
 
 /* ============================================
+   KEYBOARD / VISUAL VIEWPORT UX
+   ============================================ */
+function initKeyboardViewport() {
+  const root = document.documentElement;
+  const vv = window.visualViewport;
+  let maxH = window.innerHeight || 0;
+  let scrollTimer = null;
+
+  const isTextField = (el) => {
+    if (!el || el.disabled || el.readOnly) return false;
+    const tag = String(el.tagName || '').toLowerCase();
+    if (tag === 'textarea' || tag === 'select') return true;
+    if (tag !== 'input') return false;
+    const type = String(el.type || 'text').toLowerCase();
+    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'hidden', 'range', 'color'].includes(type);
+  };
+
+  const update = () => {
+    const height = vv ? vv.height : (window.innerHeight || 0);
+    const offsetTop = vv ? vv.offsetTop : 0;
+    if (height > maxH) maxH = height;
+    const kbLikelyOpen = vv
+      ? ((window.innerHeight - height) > 120 || (maxH - height) > 140)
+      : false;
+    root.style.setProperty('--vvh', `${Math.round(height)}px`);
+    root.style.setProperty('--vv-top', `${Math.round(offsetTop)}px`);
+    root.classList.toggle('kb-open', kbLikelyOpen && isTextField(document.activeElement));
+  };
+
+  const alignFocused = (target) => {
+    if (!isTextField(target)) return;
+    if (scrollTimer) clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      update();
+      const id = target.id || '';
+      if (id === 'global-search') {
+        const panel = $('search-panel');
+        if (panel && panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+      if (id === 'as-product-search') {
+        const modalPanel = target.closest && target.closest('.modal-panel');
+        if (modalPanel) modalPanel.scrollTop = 0;
+        return;
+      }
+      if (target.scrollIntoView) {
+        try { target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' }); }
+        catch { target.scrollIntoView(false); }
+      }
+    }, 180);
+  };
+
+  update();
+  if (vv) {
+    vv.addEventListener('resize', () => {
+      update();
+      if (isTextField(document.activeElement)) alignFocused(document.activeElement);
+    });
+    vv.addEventListener('scroll', update);
+  }
+  window.addEventListener('resize', () => {
+    if (!vv || !root.classList.contains('kb-open')) maxH = window.innerHeight || maxH;
+    update();
+  });
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => { maxH = window.innerHeight || 0; update(); }, 250);
+  });
+  document.addEventListener('focusin', (e) => alignFocused(e.target));
+  document.addEventListener('focusout', () => {
+    setTimeout(update, 120);
+  });
+}
+
+/* ============================================
    INIT
    ============================================ */
 function init() {
@@ -1401,6 +1475,7 @@ function init() {
   renderCart();
   updateCartCount();
   bindEvents();
+  initKeyboardViewport();
   showView('home', { instant: true, scroll: false });
 }
 
