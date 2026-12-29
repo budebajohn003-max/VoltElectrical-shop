@@ -1068,8 +1068,8 @@
       emptyMsg: 'Add products to the shop first.'
     },
     pdf: {
-      title: 'Export sales PDF',
-      desc: 'Name this PDF report so it is tracked with your other exports.',
+      title: 'Export sales record',
+      desc: 'Name this export so you can track its version later, for example <strong>1new</strong>, <strong>1up</strong>, or <strong>2up</strong>.',
       emptyTitle: 'Nothing to export',
       emptyMsg: 'Record a sale first.'
     }
