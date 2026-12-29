@@ -31,6 +31,7 @@
     saleTab: 'picker',
     saleProductSearch: '',
     saleCategoryFilter: 'all',
+    productTab: 'basics',
     editingImage: '',
     previewObjectUrl: null
   };
@@ -1543,9 +1544,53 @@
     if (selected) $('ap-subcategory').value = selected;
   }
 
+  function setProductTab(tab) {
+    const details = tab === 'details';
+    admin.productTab = details ? 'details' : 'basics';
+    $('ap-tab-basics').classList.toggle('active', !details);
+    $('ap-tab-details').classList.toggle('active', details);
+    $('ap-tab-basics').setAttribute('aria-selected', String(!details));
+    $('ap-tab-details').setAttribute('aria-selected', String(details));
+    $('ap-panel-basics').hidden = details;
+    $('ap-panel-details').hidden = !details;
+    $('admin-product-cancel').hidden = details;
+    $('admin-product-next').hidden = details;
+    $('admin-product-back').hidden = !details;
+    $('admin-product-submit').hidden = !details;
+    $('admin-product-error').textContent = '';
+  }
+
+  function validateProductBasics() {
+    const err = $('admin-product-error');
+    const name = $('ap-name').value.trim();
+    const price = Number($('ap-price').value);
+    const stock = Number($('ap-stock').value);
+    if (!name) {
+      setProductTab('basics');
+      err.textContent = 'Please enter a product name.';
+      $('ap-name').focus();
+      return false;
+    }
+    if (!Number.isFinite(price) || price <= 0) {
+      setProductTab('basics');
+      err.textContent = 'Please enter a price greater than 0.';
+      $('ap-price').focus();
+      return false;
+    }
+    if (!Number.isInteger(stock) || stock < 0) {
+      setProductTab('basics');
+      err.textContent = 'Stock must be a whole number (0 or more).';
+      $('ap-stock').focus();
+      return false;
+    }
+    err.textContent = '';
+    return true;
+  }
+
   function openProductEditor(id) {
     const item = id ? store().getCatalog().find(p => String(p.id) === String(id)) : null;
     revokePreviewUrl();
+    setProductTab('basics');
     $('admin-product-error').textContent = '';
     $('admin-product-modal-title').textContent = item ? 'Edit product' : 'Add product';
     $('admin-product-modal-sub').textContent = item ? `Updating "${item.name}".` : 'Fill in the basics — you can add a photo too.';
@@ -1673,9 +1718,12 @@
     const url = $('ap-image').value.trim();
     const file = $('ap-image-file').files[0];
 
-    if (!name) { err.textContent = 'Please enter a product name.'; return; }
-    if (!Number.isFinite(price) || price <= 0) { err.textContent = 'Please enter a price greater than 0.'; return; }
-    if (!Number.isInteger(stock) || stock < 0) { err.textContent = 'Stock must be a whole number (0 or more).'; return; }
+    if (!validateProductBasics()) return;
+    if (admin.productTab === 'basics') {
+      setProductTab('details');
+      setTimeout(() => { const note = $('ap-note'); if (note) note.focus({ preventScroll: true }); }, 30);
+      return;
+    }
 
     btn.disabled = true;
     btn.textContent = 'Saving…';
@@ -1758,6 +1806,24 @@
     $('admin-product-close').addEventListener('click', closeProductEditor);
     $('admin-product-cancel').addEventListener('click', closeProductEditor);
     $('admin-product-overlay').addEventListener('click', closeProductEditor);
+    $('admin-product-back').addEventListener('click', () => {
+      setProductTab('basics');
+      setTimeout(() => { const name = $('ap-name'); if (name) name.focus({ preventScroll: true }); }, 30);
+    });
+    $('admin-product-next').addEventListener('click', () => {
+      if (!validateProductBasics()) return;
+      setProductTab('details');
+      setTimeout(() => { const note = $('ap-note'); if (note) note.focus({ preventScroll: true }); }, 30);
+    });
+    document.querySelectorAll('[data-product-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.productTab;
+        if (tab === 'details' && !validateProductBasics()) return;
+        setProductTab(tab);
+        const focusEl = tab === 'details' ? $('ap-note') : $('ap-name');
+        if (focusEl) setTimeout(() => focusEl.focus({ preventScroll: true }), 30);
+      });
+    });
     $('admin-product-form').addEventListener('submit', saveProduct);
     $('admin-sale-close').addEventListener('click', closeSaleEditor);
     $('admin-sale-cancel').addEventListener('click', closeSaleEditor);

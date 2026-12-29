@@ -2072,6 +2072,10 @@ html[data-theme="dark"] .admin-danger-card { background: var(--white); }
 .sale-tab:disabled { opacity: 0.5; cursor: not-allowed; }
 .sale-tab-panel { margin-top: 10px; }
 .sale-tab-panel[hidden] { display: none !important; }
+.ap-tab-panel { display: flex; flex-direction: column; gap: 9px; margin-top: 2px; }
+.ap-tab-panel[hidden] { display: none !important; }
+.ap-tab-panel textarea.field-input { min-height: 62px; resize: vertical; }
+.admin-editor-panel .form-actions { margin-top: 4px; }
 .sale-details { padding-top: 0; border-top: none; }
 
 /* Compact sale details row */

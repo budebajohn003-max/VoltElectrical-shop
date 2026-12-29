@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261229-3">
+  <link rel="stylesheet" href="styles.css?v=20261229-4">
 </head>
 <body>
   <!-- Top bar -->
@@ -362,40 +362,50 @@
         <p class="modal-desc" id="admin-product-modal-sub">Changes appear in the shop right away.</p>
         <form id="admin-product-form" class="admin-form" novalidate>
           <input type="hidden" id="ap-id">
-          <label class="field"><span class="field-label">Product name</span><input class="field-input" id="ap-name" placeholder="e.g. Samsung 55 inch Smart TV" required></label>
-          <div class="form-grid">
-            <label class="field field-compact"><span class="field-label">Category</span><select class="field-input" id="ap-category"></select></label>
-            <label class="field field-compact"><span class="field-label">Subcategory / need</span><select class="field-input" id="ap-subcategory"></select></label>
+          <div class="sale-tabs" role="tablist" aria-label="Product editor steps">
+            <button class="sale-tab active" id="ap-tab-basics" type="button" role="tab" aria-selected="true" aria-controls="ap-panel-basics" data-product-tab="basics">1. Basics</button>
+            <button class="sale-tab" id="ap-tab-details" type="button" role="tab" aria-selected="false" aria-controls="ap-panel-details" data-product-tab="details">2. Details &amp; photo</button>
           </div>
-          <div class="form-grid">
-            <label class="field field-compact"><span class="field-label">Brand</span><input class="field-input" id="ap-brand" placeholder="e.g. Samsung"></label>
-            <label class="field field-compact"><span class="field-label">Price (TSh)</span><input class="field-input" id="ap-price" type="number" min="1" step="1" placeholder="450000" required></label>
-          </div>
-          <div class="form-grid">
-            <label class="field field-compact"><span class="field-label">Stock quantity</span><input class="field-input" id="ap-stock" type="number" min="0" step="1" value="10"></label>
-            <label class="field field-compact"><span class="field-label">Badge (optional)</span><input class="field-input" id="ap-badge" placeholder="e.g. Popular, New"></label>
-          </div>
-          <label class="field"><span class="field-label">Short note</span><input class="field-input" id="ap-note" placeholder="One friendly line shown on the card"></label>
-          <label class="field"><span class="field-label">Description</span><textarea class="field-input" id="ap-description" rows="3" placeholder="Explain simply why this product is a good choice."></textarea></label>
-          <label class="field"><span class="field-label">Key features (one per line)</span><textarea class="field-input" id="ap-features" rows="3" placeholder="1 year warranty&#10;Energy saving&#10;Easy to use"></textarea></label>
-          <div class="field">
-            <span class="field-label">Product photo</span>
-            <div class="ap-upload-row">
-              <label class="btn btn-secondary btn-sm ap-upload-btn">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                <span>Choose photo</span>
-                <input type="file" id="ap-image-file" accept="image/*" hidden>
-              </label>
-              <input class="field-input" id="ap-image" type="url" placeholder="Or paste an image URL">
+          <div class="ap-tab-panel" id="ap-panel-basics" role="tabpanel" aria-labelledby="ap-tab-basics">
+            <label class="field"><span class="field-label">Product name</span><input class="field-input" id="ap-name" placeholder="e.g. Samsung 55 inch Smart TV" required></label>
+            <div class="form-grid">
+              <label class="field field-compact"><span class="field-label">Category</span><select class="field-input" id="ap-category"></select></label>
+              <label class="field field-compact"><span class="field-label">Subcategory / need</span><select class="field-input" id="ap-subcategory"></select></label>
             </div>
-            <p class="field-hint">JPG, PNG, or WebP, up to 5 MB. Saved in this browser.</p>
-            <img id="ap-preview" class="ap-preview" alt="Product preview" hidden>
+            <div class="form-grid">
+              <label class="field field-compact"><span class="field-label">Brand</span><input class="field-input" id="ap-brand" placeholder="e.g. Samsung"></label>
+              <label class="field field-compact"><span class="field-label">Price (TSh)</span><input class="field-input" id="ap-price" type="number" min="1" step="1" placeholder="450000" required></label>
+            </div>
+            <div class="form-grid">
+              <label class="field field-compact"><span class="field-label">Stock quantity</span><input class="field-input" id="ap-stock" type="number" min="0" step="1" value="10"></label>
+              <label class="field field-compact"><span class="field-label">Badge (optional)</span><input class="field-input" id="ap-badge" placeholder="e.g. Popular, New"></label>
+            </div>
           </div>
-          <label class="admin-check"><input type="checkbox" id="ap-instock" checked><span>In stock</span></label>
+          <div class="ap-tab-panel" id="ap-panel-details" role="tabpanel" aria-labelledby="ap-tab-details" hidden>
+            <label class="field"><span class="field-label">Short note</span><input class="field-input" id="ap-note" placeholder="One friendly line shown on the card"></label>
+            <label class="field"><span class="field-label">Description</span><textarea class="field-input" id="ap-description" rows="2" placeholder="Explain simply why this product is a good choice."></textarea></label>
+            <label class="field"><span class="field-label">Key features (one per line)</span><textarea class="field-input" id="ap-features" rows="2" placeholder="1 year warranty&#10;Energy saving&#10;Easy to use"></textarea></label>
+            <div class="field">
+              <span class="field-label">Product photo</span>
+              <div class="ap-upload-row">
+                <label class="btn btn-secondary btn-sm ap-upload-btn">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4l4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                  <span>Choose photo</span>
+                  <input type="file" id="ap-image-file" accept="image/*" hidden>
+                </label>
+                <input class="field-input" id="ap-image" type="url" placeholder="Or paste an image URL">
+              </div>
+              <p class="field-hint">JPG, PNG, or WebP, up to 5 MB. Saved in this browser.</p>
+              <img id="ap-preview" class="ap-preview" alt="Product preview" hidden>
+            </div>
+            <label class="admin-check"><input type="checkbox" id="ap-instock" checked><span>In stock</span></label>
+          </div>
           <p class="field-error" id="admin-product-error" role="alert"></p>
           <div class="form-actions form-actions-split">
             <button class="btn btn-secondary" id="admin-product-cancel" type="button">Cancel</button>
-            <button class="btn btn-primary" id="admin-product-submit" type="submit">Save product</button>
+            <button class="btn btn-secondary" id="admin-product-back" type="button" hidden>Back</button>
+            <button class="btn btn-primary" id="admin-product-next" type="button">Next</button>
+            <button class="btn btn-primary" id="admin-product-submit" type="submit" hidden>Save product</button>
           </div>
         </form>
       </div>
@@ -500,8 +510,8 @@
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-  <script src="app.js?v=20261229-3"></script>
-  <script src="auth.js?v=20261229-3"></script>
-  <script src="admin.js?v=20261229-3"></script>
+  <script src="app.js?v=20261229-4"></script>
+  <script src="auth.js?v=20261229-4"></script>
+  <script src="admin.js?v=20261229-4"></script>
 </body>
 </html>
