@@ -1011,15 +1011,32 @@
       box.innerHTML = '<div class="export-history-empty">No previous exports yet.</div>';
       return;
     }
-    box.innerHTML = list.map(item => `
+    box.innerHTML = list.map((item, viewIndex) => `
       <div class="export-history-item">
         <span>
           <strong>${esc(item.name)}</strong>
           <small>${esc(item.kindLabel || 'Export')}${item.records != null ? ` · ${item.records} ${item.records === 1 ? 'record' : 'records'}` : ''}</small>
         </span>
-        <small>${esc(new Date(item.createdAt).toLocaleString())}</small>
+        <div class="export-history-actions">
+          <small>${esc(new Date(item.createdAt).toLocaleString())}</small>
+          <button class="btn btn-secondary btn-sm export-history-again" type="button" data-export-history-index="${admin.exportHistory.length - 1 - viewIndex}">Export again</button>
+        </div>
       </div>
     `).join('');
+    box.querySelectorAll('[data-export-history-index]').forEach(button => {
+      button.addEventListener('click', () => {
+        const index = Number(button.dataset.exportHistoryIndex);
+        const item = admin.exportHistory[index];
+        if (!item) return;
+        const result = createNamedExport(item.kind, item.name);
+        if (!result) return;
+        admin.exportHistory.splice(index, 1);
+        admin.exportHistory.push({ ...item, filename: result.filename, records: result.records, createdAt: new Date().toISOString() });
+        saveExportHistory();
+        closeExportModal();
+        toast('Exported again', `${result.records} ${result.records === 1 ? 'record' : 'records'} exported to ${result.filename}`);
+      });
+    });
   }
 
   function openExportModal(kind) {
@@ -1047,6 +1064,13 @@
     syncBodyScroll();
   }
 
+  function createNamedExport(kind, name) {
+    if (kind === 'sales') return createSalesExport(name);
+    if (kind === 'daily') return createDailyExport(name);
+    if (kind === 'report') return createShopReport(name);
+    return null;
+  }
+
   function confirmExport(e) {
     e.preventDefault();
     const err = $('admin-export-error');
@@ -1067,10 +1091,7 @@
       return;
     }
     const kind = admin.exportKind;
-    let result = null;
-    if (kind === 'sales') result = createSalesExport(name);
-    else if (kind === 'daily') result = createDailyExport(name);
-    else if (kind === 'report') result = createShopReport(name);
+    const result = createNamedExport(kind, name);
     if (!result) return;
     admin.exportHistory.push({
       name,
@@ -1170,7 +1191,7 @@
       alignment: { vertical: 'center', horizontal: 'left' }
     };
     const metaStyle = {
-      font: { name: 'Aptos', sz: 9, color: { rgb: OFFICE_PALETTE.muted } },
+      font: { name: 'Aptos', sz: 10, color: { rgb: OFFICE_PALETTE.muted } },
       fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.mint } },
       alignment: { vertical: 'center', horizontal: 'left' }
     };
@@ -1194,7 +1215,7 @@
       return String(cell && cell.v || '');
     });
     const headerStyle = {
-      font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: OFFICE_PALETTE.white } },
+      font: { name: 'Aptos', sz: 12, bold: true, color: { rgb: OFFICE_PALETTE.white } },
       fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.green } },
       alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
       border: { bottom: { style: 'medium', color: { rgb: OFFICE_PALETTE.forest } } }
@@ -1218,14 +1239,14 @@
         const cell = sheet[address] || { t: 's', v: '' };
         if (isTotal) {
           cell.s = {
-            font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: OFFICE_PALETTE.forest } },
+            font: { name: 'Aptos', sz: 12, bold: true, color: { rgb: OFFICE_PALETTE.forest } },
             fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.mint } },
             border: { top: { style: 'medium', color: { rgb: OFFICE_PALETTE.green } } },
             alignment: { vertical: 'center', horizontal: typeof cell.v === 'number' || cell.f ? 'right' : 'left' }
           };
         } else {
           cell.s = {
-            font: { name: 'Aptos', sz: 10, color: { rgb: OFFICE_PALETTE.ink } },
+            font: { name: 'Aptos', sz: 12, color: { rgb: OFFICE_PALETTE.ink } },
             fill: { patternType: 'solid', fgColor: { rgb: band } },
             border: { bottom: { style: 'hair', color: { rgb: OFFICE_PALETTE.line } } },
             alignment: { vertical: 'center', horizontal: typeof cell.v === 'number' || cell.f ? 'right' : 'left', wrapText: true }
@@ -1243,7 +1264,7 @@
     sheet['!rows'][0] = { hpt: 31 };
     sheet['!rows'][1] = { hpt: 20 };
     sheet['!rows'][2] = { hpt: 19 };
-    sheet['!rows'][3] = { hpt: 30 };
+    sheet['!rows'][3] = { hpt: 34 };
     sheet['!autofilter'] = { ref: `A4:${lastColLetter}${Math.max(4, 4 + definition.rows.length)}` };
     sheet['!margins'] = { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 };
     sheet['!sheetPr'] = { tabColor: { rgb: OFFICE_PALETTE.red } };
@@ -1306,7 +1327,7 @@
     const footerCsv = footerHead.concat([
       ['Records', rows.length, '', '', '', '', '', 'Total Sales', totalSales]
     ]);
-    const cols = [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 23 }];
+    const cols = [{ wch: 5 }, { wch: 12 }, { wch: 22 }, { wch: 16 }, { wch: 13 }, { wch: 11 }, { wch: 13 }, { wch: 13 }, { wch: 14 }, { wch: 18 }];
     const wrote = tryWriteWorkbook(filename, [{ name: 'Sales', title: 'SALES RECORD', subtitle: 'B-Tech Electronics  ·  Sales transactions', rows, footerAoa, cols }], { name, date: date.toLocaleString() });
     if (!wrote) downloadCsv(filename, rows, footerCsv);
     return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Sales record' };
@@ -1545,14 +1566,14 @@
         subtitle: 'B-Tech Electronics  ·  Daily performance and order activity',
         rows,
         footerAoa: [dailyTotalsAoa, []].concat(head, [['Records', rows.length]]),
-        cols: [{ wch: 6 }, { wch: 12 }, { wch: 26 }, { wch: 20 }, { wch: 14 }, { wch: 13 }, { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 55 }]
+        cols: [{ wch: 5 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 15 }, { wch: 32 }]
       }].concat(prodRows.length ? [{
         name: 'Daily product sales',
         title: 'DAILY PRODUCT BREAKDOWN',
         subtitle: 'B-Tech Electronics  ·  Product movement by day',
         rows: prodRows,
         footerAoa: [prodTotalsAoa, []].concat(head, [['Records', prodRows.length]]),
-        cols: [{ wch: 6 }, { wch: 12 }, { wch: 28 }, { wch: 14 }, { wch: 16 }, { wch: 15 }, { wch: 18 }]
+        cols: [{ wch: 5 }, { wch: 10 }, { wch: 22 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 15 }]
       }] : [])
     };
   }
@@ -1814,7 +1835,7 @@
       subtitle: 'B-Tech Electronics  ·  Stock position and sales performance',
       rows,
       footerAoa: [totalsAoa].concat(footerHead),
-      cols: [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 15 }, { wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 13 }, { wch: 17 }, { wch: 16 }]
+      cols: [{ wch: 5 }, { wch: 12 }, { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 10 }, { wch: 14 }, { wch: 12 }]
     };
     const daily = getDailySalesReport();
     const dailyPack = daily.length ? buildDailyExportPack(daily, name, date) : null;
@@ -1834,7 +1855,7 @@
     ];
     const sheets = [reportSheet]
       .concat(dailyPack ? dailyPack.sheets : [])
-      .concat([{ name: 'Summary', title: 'EXECUTIVE SUMMARY', subtitle: 'B-Tech Electronics  ·  Management overview', rows: summaryRows, cols: [{ wch: 28 }, { wch: 24 }] }]);
+      .concat([{ name: 'Summary', title: 'EXECUTIVE SUMMARY', subtitle: 'B-Tech Electronics  ·  Management overview', rows: summaryRows, cols: [{ wch: 22 }, { wch: 16 }] }]);
     const wrote = tryWriteWorkbook(filename, sheets, { name, date: date.toLocaleString() });
     if (!wrote) downloadCsv(filename, rows, [totalsCsv].concat(footerHead));
     return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Shop report' };

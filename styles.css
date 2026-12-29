@@ -1980,7 +1980,9 @@ html[data-theme="dark"] .inv-pill.out { background: rgba(190, 51, 51, 0.22); col
 .export-history-item > span { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .export-history-item strong { font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .export-history-item small { color: var(--ink-soft); font-size: 10.5px; }
-.export-history-item > small { white-space: nowrap; color: var(--ink-muted); font-size: 10.5px; }
+.export-history-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 0 auto; }
+.export-history-actions > small { white-space: nowrap; color: var(--ink-muted); font-size: 10.5px; }
+.export-history-again { min-height: 27px; padding: 4px 9px; font-size: 11px; }
 .export-history-empty { padding: 14px 10px; text-align: center; font-size: 12px; color: var(--ink-muted); }
 
 /* Lomi-style numbered pagination */
