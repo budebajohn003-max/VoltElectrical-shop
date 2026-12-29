@@ -24,6 +24,8 @@
     salesFilter: 'all',
     salesPage: 1,
     invSearch: '',
+    invPage: 1,
+    dailyPage: 1,
     exportKind: null,
     exportHistory: loadExportHistory(),
     salePickerCatalog: [],
@@ -2012,6 +2014,9 @@
       : report;
     const rank = r => r.removed ? 3 : ((!r.inStock || r.stockLeft <= 0) ? 0 : (r.stockLeft <= 5 ? 1 : 2));
     const sorted = filtered.slice().sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const invPageCount = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+    if (admin.invPage > invPageCount) admin.invPage = invPageCount;
+    const shownInventory = sorted.slice((admin.invPage - 1) * PAGE_SIZE, admin.invPage * PAGE_SIZE);
     const alerts = report
       .filter(r => !r.removed && (!r.inStock || r.stockLeft <= 5))
       .sort((a, b) => a.stockLeft - b.stockLeft);
@@ -2020,7 +2025,11 @@
     const dailyValue = daily.reduce((s, d) => s + d.revenue, 0);
     const dailyRecorded = daily.reduce((s, d) => s + d.recordedQty, 0);
     const dailyOnline = daily.reduce((s, d) => s + d.orderQty, 0);
-    const dailyRowsHtml = daily.map(d => `
+    const dailyPageSize = 25;
+    const dailyPageCount = Math.max(1, Math.ceil(daily.length / dailyPageSize));
+    if (admin.dailyPage > dailyPageCount) admin.dailyPage = dailyPageCount;
+    const shownDaily = daily.slice((admin.dailyPage - 1) * dailyPageSize, admin.dailyPage * dailyPageSize);
+    const dailyRowsHtml = shownDaily.map(d => `
       <tr>
         <td data-label="Date"><strong>${esc(formatDayLabel(d.date))}</strong><span class="admin-subline">${esc(d.date)}</span></td>
         <td data-label="Products sold"><div class="daily-products">${d.products.length ? d.products.map(p => `${esc(p.name)} × ${p.qty}`).join('<br>') : '&mdash;'}</div></td>
@@ -2031,7 +2040,7 @@
         <td data-label="Sales value"><strong>${cash(d.revenue)}</strong></td>
       </tr>
     `).join('');
-    const rows = sorted.map(r => {
+    const rows = shownInventory.map(r => {
       const status = stockStatus(r);
       const pillClass = status === 'In stock' ? 'ok' : (status === 'Low stock' ? 'low' : 'out');
       return `
@@ -2065,6 +2074,7 @@
             <tbody>${dailyRowsHtml || '<tr><td colspan="7" class="admin-empty">No sales yet. Record a sale or place an order and each day will appear here.</td></tr>'}</tbody>
           </table>
         </div>
+        ${daily.length > dailyPageSize ? `<div class="admin-pager inv-daily-pager"><button class="btn btn-secondary btn-sm" id="admin-daily-prev" ${admin.dailyPage <= 1 ? 'disabled' : ''} type="button">Previous</button><span class="admin-muted">Page ${admin.dailyPage} of ${dailyPageCount} · ${daily.length} days</span><button class="btn btn-secondary btn-sm" id="admin-daily-next" ${admin.dailyPage >= dailyPageCount ? 'disabled' : ''} type="button">Next</button></div>` : ''}
         <div class="admin-total-band">
           <div><span>Days with sales</span><strong>${daily.length}</strong></div>
           <div><span>Total qty sold</span><strong>${dailyQty}</strong></div>
@@ -2089,8 +2099,9 @@
         </div>
         <div class="admin-tools">
           <input class="field-input inv-search-input" id="admin-inv-search" type="search" placeholder="Search inventory by product or category" value="${esc(admin.invSearch)}">
-          <span class="admin-muted">${filtered.length} shown</span>
+          <span class="admin-muted">${filtered.length} products · page ${admin.invPage} of ${invPageCount}</span>
         </div>
+        ${invPageCount > 1 ? `<div class="admin-pager inv-list-pager"><button class="btn btn-secondary btn-sm" id="admin-inv-prev" ${admin.invPage <= 1 ? 'disabled' : ''} type="button">Previous</button><span class="admin-muted">Showing ${(admin.invPage - 1) * PAGE_SIZE + 1}–${Math.min(admin.invPage * PAGE_SIZE, sorted.length)} of ${sorted.length}</span><button class="btn btn-secondary btn-sm" id="admin-inv-next" ${admin.invPage >= invPageCount ? 'disabled' : ''} type="button">Next</button></div>` : ''}
         <div class="admin-tablewrap">
           <table class="admin-table">
             <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Recorded sales</th><th>Online orders</th><th>Total sold</th><th>Sales value</th><th>Qty left</th><th>Status</th></tr></thead>
@@ -2113,8 +2124,13 @@
     $('admin-inv-export').addEventListener('click', exportShopReport);
     const dailyExport = $('admin-inv-daily-export');
     if (dailyExport) dailyExport.addEventListener('click', exportDailySales);
+    $('admin-daily-prev')?.addEventListener('click', () => { admin.dailyPage = Math.max(1, admin.dailyPage - 1); renderInventory(); });
+    $('admin-daily-next')?.addEventListener('click', () => { admin.dailyPage += 1; renderInventory(); });
+    $('admin-inv-prev')?.addEventListener('click', () => { admin.invPage = Math.max(1, admin.invPage - 1); renderInventory(); });
+    $('admin-inv-next')?.addEventListener('click', () => { admin.invPage += 1; renderInventory(); });
     $('admin-inv-search').addEventListener('input', (e) => {
       admin.invSearch = e.target.value;
+      admin.invPage = 1;
       const pos = e.target.selectionStart;
       renderInventory();
       const input = $('admin-inv-search');

@@ -2319,40 +2319,32 @@ html[data-theme="dark"] .analytics-area { fill: rgba(53, 183, 156, 0.13); }
   .inventory-dashboard { gap: 10px; }
   .inventory-dashboard .admin-tools { grid-template-columns: minmax(0, 1fr); }
   .inventory-dashboard .admin-tools > * { min-width: 0; max-width: 100%; }
-  .inventory-dashboard .inv-daily-table,
-  .inventory-dashboard .inv-daily-table tbody { display: block; width: 100%; min-width: 0; }
-  .inventory-dashboard .inv-daily-table thead { display: none; }
-  .inventory-dashboard .inv-daily-table tbody tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 12px;
-    margin-bottom: 8px;
-    padding: 9px 10px;
-    border: 1px solid var(--line-light);
-    border-radius: 8px;
-    background: var(--white);
-  }
-  .inventory-dashboard .inv-daily-table tbody tr:last-child { margin-bottom: 0; }
+  .inventory-dashboard .inv-daily-table { display: table; width: 100%; min-width: 0; table-layout: fixed; }
+  .inventory-dashboard .inv-daily-table thead { display: table-header-group; }
+  .inventory-dashboard .inv-daily-table tbody { display: table-row-group; }
+  .inventory-dashboard .inv-daily-table tr { display: table-row; }
+  .inventory-dashboard .inv-daily-table th,
   .inventory-dashboard .inv-daily-table td {
-    display: flex;
-    flex-direction: column;
+    display: table-cell;
     min-width: 0;
-    padding: 3px 0;
-    border: 0;
-    font-size: 11px;
+    padding: 5px 3px;
+    font-size: clamp(9px, 2.7vw, 11px);
+    line-height: 1.25;
     overflow-wrap: anywhere;
+    word-break: normal;
   }
-  .inventory-dashboard .inv-daily-table td::before {
-    content: attr(data-label);
-    margin-bottom: 2px;
-    color: var(--ink-soft);
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  .inventory-dashboard .inv-daily-table td:nth-child(2) { grid-column: 1 / -1; }
-  .inventory-dashboard .inv-daily-table .daily-products { min-width: 0; font-size: 11px; overflow-wrap: anywhere; }
+  .inventory-dashboard .inv-daily-table th { white-space: normal; }
+  .inventory-dashboard .inv-daily-table th:nth-child(1) { width: 16%; }
+  .inventory-dashboard .inv-daily-table th:nth-child(2) { width: 22%; }
+  .inventory-dashboard .inv-daily-table th:nth-child(3),
+  .inventory-dashboard .inv-daily-table th:nth-child(4),
+  .inventory-dashboard .inv-daily-table th:nth-child(5),
+  .inventory-dashboard .inv-daily-table th:nth-child(6) { width: 10%; }
+  .inventory-dashboard .inv-daily-table th:nth-child(7) { width: 22%; }
+  .inventory-dashboard .inv-daily-table .daily-products { min-width: 0; font-size: inherit; overflow-wrap: anywhere; }
+  .inventory-dashboard .inv-daily-table .admin-subline { overflow-wrap: anywhere; }
+  .inventory-dashboard .inv-daily-pager { justify-content: space-between; gap: 6px; }
+  .inventory-dashboard .inv-daily-pager .admin-muted { font-size: 10px; text-align: center; }
   .inventory-dashboard .admin-card-head-btns,
   .inventory-dashboard .admin-card-head > .btn { flex-shrink: 1; }
   .inventory-dashboard .inv-stats { gap: 5px; }
