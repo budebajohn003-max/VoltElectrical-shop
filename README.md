@@ -47,7 +47,8 @@ No build step is needed — it is a static site (`index.html`, `styles.css`, `ap
     card (clears sales and restores their quantities to stock).
   - **Export Excel** and **Export shop report** open a named-export dialog (for example
     `1new`, `1up`, `2up`) with a saved Previous exports history on this device. Each history
-    entry has an **Export again** action that recreates the named report using current records.
+    entry has an **Export again** action that restores the archived workbook or reopens the
+    saved PDF report for printing. The latest 50 export events are tracked on this device.
   - Exported workbooks use an office-ready branded layout with clear title and metadata bands,
     formatted headers, alternating rows, filters, and a TOTAL row with Excel `SUM` formulas.
     Export date, export name, and record counts remain included in the workbook.

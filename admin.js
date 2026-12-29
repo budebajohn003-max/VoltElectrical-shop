@@ -36,6 +36,9 @@
     previewObjectUrl: null
   };
   const SALES_KEY = 'btech_sales';
+  const EXPORT_ARCHIVE_DB = 'btech_export_archive';
+  const EXPORT_ARCHIVE_STORE = 'files';
+  let exportArchiveDbPromise = null;
 
   function loadSales() {
     try {
@@ -53,7 +56,74 @@
     } catch { return []; }
   }
   function saveExportHistory() {
-    try { localStorage.setItem(EXPORT_HISTORY_KEY, JSON.stringify(admin.exportHistory.slice(-50))); } catch { /* ignore */ }
+    admin.exportHistory = admin.exportHistory.slice(-50);
+    try { localStorage.setItem(EXPORT_HISTORY_KEY, JSON.stringify(admin.exportHistory)); } catch { /* ignore */ }
+  }
+  function openExportArchive() {
+    if (!window.indexedDB) return Promise.reject(new Error('IndexedDB is unavailable.'));
+    if (exportArchiveDbPromise) return exportArchiveDbPromise;
+    exportArchiveDbPromise = new Promise((resolve, reject) => {
+      const request = window.indexedDB.open(EXPORT_ARCHIVE_DB, 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(EXPORT_ARCHIVE_STORE)) db.createObjectStore(EXPORT_ARCHIVE_STORE, { keyPath: 'id' });
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error('Could not open export archive.'));
+      request.onblocked = () => reject(new Error('Export archive is blocked by another tab.'));
+    });
+    return exportArchiveDbPromise;
+  }
+  async function saveExportSnapshot(id, snapshot) {
+    const db = await openExportArchive();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(EXPORT_ARCHIVE_STORE, 'readwrite');
+      tx.objectStore(EXPORT_ARCHIVE_STORE).put({ id, snapshot });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error || new Error('Could not save export file.'));
+      tx.onabort = () => reject(tx.error || new Error('Export archive save was cancelled.'));
+    });
+  }
+  async function getExportSnapshot(id) {
+    if (!id) return null;
+    const db = await openExportArchive();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(EXPORT_ARCHIVE_STORE, 'readonly');
+      const request = tx.objectStore(EXPORT_ARCHIVE_STORE).get(id);
+      request.onsuccess = () => resolve(request.result ? request.result.snapshot : null);
+      request.onerror = () => reject(request.error || new Error('Could not read export file.'));
+    });
+  }
+  async function pruneExportSnapshots() {
+    const db = await openExportArchive();
+    const keep = new Set(admin.exportHistory.map(item => item.snapshotId || item.id).filter(Boolean));
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(EXPORT_ARCHIVE_STORE, 'readwrite');
+      const objectStore = tx.objectStore(EXPORT_ARCHIVE_STORE);
+      const request = objectStore.getAllKeys();
+      request.onsuccess = () => request.result.forEach(key => { if (!keep.has(key)) objectStore.delete(key); });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error || new Error('Could not clean the export archive.'));
+    });
+  }
+  function recordExportEvent(data, snapshot, sharedSnapshotId) {
+    const id = `export-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    const event = {
+      ...data,
+      id,
+      snapshotId: sharedSnapshotId || id,
+      createdAt: new Date().toISOString()
+    };
+    admin.exportHistory.push(event);
+    saveExportHistory();
+    const archive = snapshot && !sharedSnapshotId
+      ? saveExportSnapshot(event.snapshotId, snapshot)
+      : Promise.resolve(true);
+    archive.then(pruneExportSnapshots).catch(() => {
+      event.archiveUnavailable = true;
+      saveExportHistory();
+    });
+    return event;
   }
   function todayInput() {
     const d = new Date();
@@ -996,6 +1066,12 @@
       desc: 'Name this shop report so you can track its version later, for example <strong>1new</strong>, <strong>1up</strong>, or <strong>2up</strong>.',
       emptyTitle: 'Nothing to export',
       emptyMsg: 'Add products to the shop first.'
+    },
+    pdf: {
+      title: 'Export sales PDF',
+      desc: 'Name this PDF report so it is tracked with your other exports.',
+      emptyTitle: 'Nothing to export',
+      emptyMsg: 'Record a sale first.'
     }
   };
 
@@ -1019,22 +1095,42 @@
         </span>
         <div class="export-history-actions">
           <small>${esc(new Date(item.createdAt).toLocaleString())}</small>
-          <button class="btn btn-secondary btn-sm export-history-again" type="button" data-export-history-index="${admin.exportHistory.length - 1 - viewIndex}">Export again</button>
+          <button class="btn btn-secondary btn-sm export-history-again" type="button" data-export-history-index="${admin.exportHistory.length - 1 - viewIndex}">${item.archiveUnavailable || !item.id ? 'Rebuild export' : 'Export again'}</button>
         </div>
       </div>
     `).join('');
     box.querySelectorAll('[data-export-history-index]').forEach(button => {
-      button.addEventListener('click', () => {
+      button.addEventListener('click', async () => {
         const index = Number(button.dataset.exportHistoryIndex);
         const item = admin.exportHistory[index];
         if (!item) return;
-        const result = createNamedExport(item.kind, item.name);
-        if (!result) return;
-        admin.exportHistory.splice(index, 1);
-        admin.exportHistory.push({ ...item, filename: result.filename, records: result.records, createdAt: new Date().toISOString() });
-        saveExportHistory();
-        closeExportModal();
-        toast('Exported again', `${result.records} ${result.records === 1 ? 'record' : 'records'} exported to ${result.filename}`);
+        button.disabled = true;
+        let snapshot = null;
+        let filename = item.filename;
+        let records = item.records;
+        let sharedSnapshotId = null;
+        try {
+          try { snapshot = await getExportSnapshot(item.snapshotId || item.id); } catch { snapshot = null; }
+          if (snapshot) {
+            sharedSnapshotId = item.snapshotId || item.id;
+            if (snapshot.type === 'pdf') {
+              if (!printReportHtml(snapshot.html)) throw new Error('Could not open the saved PDF report.');
+            }
+            else downloadBlob(filename, snapshot.blob);
+          } else {
+            const result = createNamedExport(item.kind, item.name);
+            if (!result) return;
+            snapshot = result.snapshot;
+            filename = result.filename;
+            records = result.records;
+          }
+          recordExportEvent({ name: item.name, kind: item.kind, kindLabel: item.kindLabel, filename, records }, snapshot, sharedSnapshotId);
+          closeExportModal();
+          toast('Exported again', `${records} ${records === 1 ? 'record' : 'records'} exported to ${filename}`);
+        } catch (error) {
+          button.disabled = false;
+          toast('Export unavailable', 'This saved file could not be opened. Try exporting the report again.');
+        }
       });
     });
   }
@@ -1068,6 +1164,7 @@
     if (kind === 'sales') return createSalesExport(name);
     if (kind === 'daily') return createDailyExport(name);
     if (kind === 'report') return createShopReport(name);
+    if (kind === 'pdf') return createSalesSummaryPdf(name);
     return null;
   }
 
@@ -1093,17 +1190,26 @@
     const kind = admin.exportKind;
     const result = createNamedExport(kind, name);
     if (!result) return;
-    admin.exportHistory.push({
+    recordExportEvent({
       name,
       kind,
       kindLabel: result.label,
       filename: result.filename,
-      records: result.records,
-      createdAt: new Date().toISOString()
-    });
-    saveExportHistory();
+      records: result.records
+    }, result.snapshot);
     closeExportModal();
     toast('Exported', `${result.records} ${result.records === 1 ? 'record' : 'records'} exported to ${result.filename}`);
+  }
+
+  function downloadBlob(filename, blob) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function downloadCsv(filename, rows, footerRows) {
@@ -1113,14 +1219,8 @@
     rows.forEach(r => lines.push(headers.map(h => cell(r[h])).join(',')));
     (footerRows || []).forEach(fr => lines.push(fr.map(c => (c && typeof c === 'object' ? '' : cell(c))).join(',')));
     const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename + '.csv';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(filename + '.csv', blob);
+    return blob;
   }
 
   const OFFICE_PALETTE = {
@@ -1284,9 +1384,9 @@
         styleOfficeWorksheet(sheet, def, metadata || {});
         window.XLSX.utils.book_append_sheet(wb, sheet, def.name);
       });
-      window.XLSX.writeFile(wb, filename + '.xlsx');
-      return true;
-    } catch (err) { return false; }
+      const output = window.XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      return new Blob([output], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    } catch (err) { return null; }
   }
 
   function exportSales() {
@@ -1329,9 +1429,11 @@
       ['Records', rows.length, '', '', '', '', '', 'Total Sales', totalSales]
     ]);
     const cols = [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 23 }];
-    const wrote = tryWriteWorkbook(filename, [{ name: 'Sales', title: 'SALES RECORD', subtitle: 'B-Tech Electronics  ·  Sales transactions', rows, footerAoa, cols }], { name, date: date.toLocaleString() });
-    if (!wrote) downloadCsv(filename, rows, footerCsv);
-    return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Sales record' };
+    const workbook = tryWriteWorkbook(filename, [{ name: 'Sales', title: 'SALES RECORD', subtitle: 'B-Tech Electronics  ·  Sales transactions', rows, footerAoa, cols }], { name, date: date.toLocaleString() });
+    const blob = workbook || downloadCsv(filename, rows, footerCsv);
+    const extension = workbook ? 'xlsx' : 'csv';
+    if (workbook) downloadBlob(`${filename}.xlsx`, workbook);
+    return { filename: `${filename}.${extension}`, records: rows.length, label: 'Sales record', snapshot: { type: 'file', blob } };
   }
 
   /* ---------------- Inventory & shop report ---------------- */
@@ -1594,9 +1696,11 @@
     const date = new Date();
     const filename = `mauzo-ya-siku-${name}_${todayInput()}`;
     const pack = buildDailyExportPack(daily, name, date);
-    const wrote = tryWriteWorkbook(filename, pack.sheets, { name, date: date.toLocaleString() });
-    if (!wrote) downloadCsv(filename, pack.dailyRows, pack.dailyCsvFooter);
-    return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: pack.dailyRows.length, label: 'Daily sales' };
+    const workbook = tryWriteWorkbook(filename, pack.sheets, { name, date: date.toLocaleString() });
+    const blob = workbook || downloadCsv(filename, pack.dailyRows, pack.dailyCsvFooter);
+    const extension = workbook ? 'xlsx' : 'csv';
+    if (workbook) downloadBlob(`${filename}.xlsx`, workbook);
+    return { filename: `${filename}.${extension}`, records: pack.dailyRows.length, label: 'Daily sales', snapshot: { type: 'file', blob } };
   }
 
   function exportShopReport() {
@@ -1611,6 +1715,12 @@
   function exportSalesSummaryPdf() {
     const sales = getFilteredSales();
     if (!sales.length) { toast('Nothing to export', 'Record a sale first.'); return; }
+    openExportModal('pdf');
+  }
+
+  function createSalesSummaryPdf(name) {
+    const sales = getFilteredSales();
+    if (!sales.length) { closeExportModal(); toast('Nothing to export', 'Record a sale first.'); return null; }
 
     const now = new Date();
     const docDate = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -1656,7 +1766,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>B-Tech Sales Report ${escHtml(docDateIso)}</title>
+  <title>B-Tech Sales Report ${escHtml(name)} ${escHtml(docDateIso)}</title>
   <style>
     @page { size: A4 portrait; margin: 14mm; }
     * { box-sizing: border-box; }
@@ -1697,7 +1807,7 @@
     <div class="doc-meta">
       <div><strong>Document date:</strong> ${escHtml(docDate)}</div>
       <div><strong>Generated at:</strong> ${escHtml(docTime)}</div>
-      <div><strong>Report ID:</strong> BTECH-SALES-${escHtml(docDateIso)}</div>
+      <div><strong>Report ID:</strong> BTECH-SALES-${escHtml(name)}-${escHtml(docDateIso)}</div>
     </div>
   </div>
 
@@ -1740,6 +1850,12 @@
 </body>
 </html>`;
 
+    if (!printReportHtml(html)) return null;
+    const filename = `mauzo-ya-${name}_${docDateIso}.pdf`;
+    return { filename, records: sales.length, label: 'Sales PDF', snapshot: { type: 'pdf', html } };
+  }
+
+  function printReportHtml(html) {
     const iframe = document.createElement('iframe');
     iframe.style.position = 'fixed';
     iframe.style.right = '0';
@@ -1754,7 +1870,7 @@
     if (!doc) {
       iframe.remove();
       toast('Export failed', 'Could not open the PDF document.');
-      return;
+      return false;
     }
     doc.open();
     doc.write(html);
@@ -1779,6 +1895,7 @@
     // Give the browser a moment to lay out the document before printing.
     iframe.onload = () => setTimeout(doPrint, 250);
     setTimeout(doPrint, 800);
+    return true;
   }
 
   function createShopReport(name) {
@@ -1857,9 +1974,11 @@
     const sheets = [reportSheet]
       .concat(dailyPack ? dailyPack.sheets : [])
       .concat([{ name: 'Summary', title: 'EXECUTIVE SUMMARY', subtitle: 'B-Tech Electronics  ·  Management overview', rows: summaryRows, cols: [{ wch: 28 }, { wch: 24 }] }]);
-    const wrote = tryWriteWorkbook(filename, sheets, { name, date: date.toLocaleString() });
-    if (!wrote) downloadCsv(filename, rows, [totalsCsv].concat(footerHead));
-    return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Shop report' };
+    const workbook = tryWriteWorkbook(filename, sheets, { name, date: date.toLocaleString() });
+    const blob = workbook || downloadCsv(filename, rows, [totalsCsv].concat(footerHead));
+    const extension = workbook ? 'xlsx' : 'csv';
+    if (workbook) downloadBlob(`${filename}.xlsx`, workbook);
+    return { filename: `${filename}.${extension}`, records: rows.length, label: 'Shop report', snapshot: { type: 'file', blob } };
   }
 
   function renderInventory() {
