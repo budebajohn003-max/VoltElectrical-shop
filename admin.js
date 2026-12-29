@@ -1191,7 +1191,7 @@
       alignment: { vertical: 'center', horizontal: 'left' }
     };
     const metaStyle = {
-      font: { name: 'Aptos', sz: 10, color: { rgb: OFFICE_PALETTE.muted } },
+      font: { name: 'Aptos', sz: 9, color: { rgb: OFFICE_PALETTE.muted } },
       fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.mint } },
       alignment: { vertical: 'center', horizontal: 'left' }
     };
@@ -1215,7 +1215,7 @@
       return String(cell && cell.v || '');
     });
     const headerStyle = {
-      font: { name: 'Aptos', sz: 12, bold: true, color: { rgb: OFFICE_PALETTE.white } },
+      font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: OFFICE_PALETTE.white } },
       fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.green } },
       alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
       border: { bottom: { style: 'medium', color: { rgb: OFFICE_PALETTE.forest } } }
@@ -1237,16 +1237,17 @@
       for (let col = 0; col <= lastCol; col++) {
         const address = XLSX.utils.encode_cell({ r: row, c: col });
         const cell = sheet[address] || { t: 's', v: '' };
+        const boldColumn = /product name|^product$|sale total/i.test(headers[col]);
         if (isTotal) {
           cell.s = {
-            font: { name: 'Aptos', sz: 12, bold: true, color: { rgb: OFFICE_PALETTE.forest } },
+            font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: OFFICE_PALETTE.forest } },
             fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.mint } },
             border: { top: { style: 'medium', color: { rgb: OFFICE_PALETTE.green } } },
             alignment: { vertical: 'center', horizontal: typeof cell.v === 'number' || cell.f ? 'right' : 'left' }
           };
         } else {
           cell.s = {
-            font: { name: 'Aptos', sz: 12, color: { rgb: OFFICE_PALETTE.ink } },
+            font: { name: 'Aptos', sz: 10, bold: boldColumn, color: { rgb: OFFICE_PALETTE.ink } },
             fill: { patternType: 'solid', fgColor: { rgb: band } },
             border: { bottom: { style: 'hair', color: { rgb: OFFICE_PALETTE.line } } },
             alignment: { vertical: 'center', horizontal: typeof cell.v === 'number' || cell.f ? 'right' : 'left', wrapText: true }
@@ -1264,7 +1265,7 @@
     sheet['!rows'][0] = { hpt: 31 };
     sheet['!rows'][1] = { hpt: 20 };
     sheet['!rows'][2] = { hpt: 19 };
-    sheet['!rows'][3] = { hpt: 34 };
+    sheet['!rows'][3] = { hpt: 30 };
     sheet['!autofilter'] = { ref: `A4:${lastColLetter}${Math.max(4, 4 + definition.rows.length)}` };
     sheet['!margins'] = { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 };
     sheet['!sheetPr'] = { tabColor: { rgb: OFFICE_PALETTE.red } };
@@ -1327,7 +1328,7 @@
     const footerCsv = footerHead.concat([
       ['Records', rows.length, '', '', '', '', '', 'Total Sales', totalSales]
     ]);
-    const cols = [{ wch: 5 }, { wch: 12 }, { wch: 22 }, { wch: 16 }, { wch: 13 }, { wch: 11 }, { wch: 13 }, { wch: 13 }, { wch: 14 }, { wch: 18 }];
+    const cols = [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 23 }];
     const wrote = tryWriteWorkbook(filename, [{ name: 'Sales', title: 'SALES RECORD', subtitle: 'B-Tech Electronics  ·  Sales transactions', rows, footerAoa, cols }], { name, date: date.toLocaleString() });
     if (!wrote) downloadCsv(filename, rows, footerCsv);
     return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Sales record' };
@@ -1566,14 +1567,14 @@
         subtitle: 'B-Tech Electronics  ·  Daily performance and order activity',
         rows,
         footerAoa: [dailyTotalsAoa, []].concat(head, [['Records', rows.length]]),
-        cols: [{ wch: 5 }, { wch: 10 }, { wch: 16 }, { wch: 14 }, { wch: 12 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 15 }, { wch: 32 }]
+        cols: [{ wch: 6 }, { wch: 12 }, { wch: 26 }, { wch: 20 }, { wch: 14 }, { wch: 13 }, { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 55 }]
       }].concat(prodRows.length ? [{
         name: 'Daily product sales',
         title: 'DAILY PRODUCT BREAKDOWN',
         subtitle: 'B-Tech Electronics  ·  Product movement by day',
         rows: prodRows,
         footerAoa: [prodTotalsAoa, []].concat(head, [['Records', prodRows.length]]),
-        cols: [{ wch: 5 }, { wch: 10 }, { wch: 22 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 15 }]
+        cols: [{ wch: 6 }, { wch: 12 }, { wch: 28 }, { wch: 14 }, { wch: 16 }, { wch: 15 }, { wch: 18 }]
       }] : [])
     };
   }
@@ -1835,7 +1836,7 @@
       subtitle: 'B-Tech Electronics  ·  Stock position and sales performance',
       rows,
       footerAoa: [totalsAoa].concat(footerHead),
-      cols: [{ wch: 5 }, { wch: 12 }, { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 15 }, { wch: 10 }, { wch: 14 }, { wch: 12 }]
+      cols: [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 15 }, { wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 13 }, { wch: 17 }, { wch: 16 }]
     };
     const daily = getDailySalesReport();
     const dailyPack = daily.length ? buildDailyExportPack(daily, name, date) : null;
@@ -1855,7 +1856,7 @@
     ];
     const sheets = [reportSheet]
       .concat(dailyPack ? dailyPack.sheets : [])
-      .concat([{ name: 'Summary', title: 'EXECUTIVE SUMMARY', subtitle: 'B-Tech Electronics  ·  Management overview', rows: summaryRows, cols: [{ wch: 22 }, { wch: 16 }] }]);
+      .concat([{ name: 'Summary', title: 'EXECUTIVE SUMMARY', subtitle: 'B-Tech Electronics  ·  Management overview', rows: summaryRows, cols: [{ wch: 28 }, { wch: 24 }] }]);
     const wrote = tryWriteWorkbook(filename, sheets, { name, date: date.toLocaleString() });
     if (!wrote) downloadCsv(filename, rows, [totalsCsv].concat(footerHead));
     return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Shop report' };
