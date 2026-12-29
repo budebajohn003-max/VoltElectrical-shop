@@ -431,6 +431,9 @@ const PRODUCTS = [
    ============================================ */
 const STORE_WHATSAPP = '255700000000';
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1550985543-49bee3167284?auto=format&fit=crop&w=650&q=80';
+const BROKEN_IMAGE_URLS = new Set([
+  'https://images.unsplash.com/photo-1609592806596-b43bada2f4c2?w=900&q=80&auto=format&fit=crop'
+]);
 
 const state = {
   catalog: loadLocalCatalog(),
@@ -512,9 +515,6 @@ function stockOf(p) {
   if (p.stock != null && p.stock !== '' && Number.isFinite(raw)) return Math.max(0, Math.floor(raw));
   return p.inStock === false ? 0 : 10;
 }
-const BROKEN_IMAGE_URLS = new Set([
-  'https://images.unsplash.com/photo-1609592806596-b43bada2f4c2?w=900&q=80&auto=format&fit=crop'
-]);
 function normalizeProduct(p) {
   const stock = stockOf(p);
   const rawImage = (p && typeof p.image === 'string') ? p.image.trim() : '';
