@@ -2022,13 +2022,13 @@
     const dailyOnline = daily.reduce((s, d) => s + d.orderQty, 0);
     const dailyRowsHtml = daily.map(d => `
       <tr>
-        <td><strong>${esc(formatDayLabel(d.date))}</strong><span class="admin-subline">${esc(d.date)}</span></td>
-        <td><div class="daily-products">${d.products.length ? d.products.map(p => `${esc(p.name)} × ${p.qty}`).join('<br>') : '&mdash;'}</div></td>
-        <td>${d.recordedQty}</td>
-        <td>${d.orderQty}</td>
-        <td><strong>${d.totalQty}</strong></td>
-        <td>${d.entries}</td>
-        <td><strong>${cash(d.revenue)}</strong></td>
+        <td data-label="Date"><strong>${esc(formatDayLabel(d.date))}</strong><span class="admin-subline">${esc(d.date)}</span></td>
+        <td data-label="Products sold"><div class="daily-products">${d.products.length ? d.products.map(p => `${esc(p.name)} × ${p.qty}`).join('<br>') : '&mdash;'}</div></td>
+        <td data-label="Recorded qty">${d.recordedQty}</td>
+        <td data-label="Online qty">${d.orderQty}</td>
+        <td data-label="Total qty sold"><strong>${d.totalQty}</strong></td>
+        <td data-label="Entries">${d.entries}</td>
+        <td data-label="Sales value"><strong>${cash(d.revenue)}</strong></td>
       </tr>
     `).join('');
     const rows = sorted.map(r => {
@@ -2060,7 +2060,7 @@
           <button class="btn btn-secondary btn-sm" id="admin-inv-daily-export" type="button">Export Excel</button>
         </div>
         <div class="admin-tablewrap">
-          <table class="admin-table">
+          <table class="admin-table inv-daily-table">
             <thead><tr><th>Date</th><th>Products sold</th><th>Recorded qty</th><th>Online qty</th><th>Total qty sold</th><th>Entries</th><th>Sales value</th></tr></thead>
             <tbody>${dailyRowsHtml || '<tr><td colspan="7" class="admin-empty">No sales yet. Record a sale or place an order and each day will appear here.</td></tr>'}</tbody>
           </table>
@@ -2088,7 +2088,7 @@
           <div class="admin-stat"><span>Low / out</span><strong>${lowCount} / ${outCount}</strong></div>
         </div>
         <div class="admin-tools">
-          <input class="field-input" id="admin-inv-search" type="search" placeholder="Search inventory by product or category" value="${esc(admin.invSearch)}">
+          <input class="field-input inv-search-input" id="admin-inv-search" type="search" placeholder="Search inventory by product or category" value="${esc(admin.invSearch)}">
           <span class="admin-muted">${filtered.length} shown</span>
         </div>
         <div class="admin-tablewrap">
