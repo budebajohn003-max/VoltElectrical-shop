@@ -1102,7 +1102,154 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function tryWriteWorkbook(filename, sheetDefs) {
+  const OFFICE_PALETTE = {
+    forest: '084F42',
+    green: '0B6B5A',
+    mint: 'E7F3F0',
+    pale: 'F4F8F7',
+    line: 'D7E3E0',
+    ink: '182321',
+    muted: '5A6A67',
+    white: 'FFFFFF',
+    red: 'C45444'
+  };
+
+  function shiftWorksheetRows(sheet, amount) {
+    const XLSX = window.XLSX;
+    const range = XLSX.utils.decode_range(sheet['!ref'] || 'A1:A1');
+    for (let row = range.e.r; row >= 0; row--) {
+      for (let col = 0; col <= range.e.c; col++) {
+        const from = XLSX.utils.encode_cell({ r: row, c: col });
+        const to = XLSX.utils.encode_cell({ r: row + amount, c: col });
+        if (sheet[from]) {
+          sheet[to] = sheet[from];
+          delete sheet[from];
+        }
+      }
+    }
+    Object.keys(sheet).forEach((address) => {
+      const cell = sheet[address];
+      if (cell && cell.f) {
+        cell.f = cell.f.replace(/(\$?[A-Z]{1,3}\$?)(\d+)/g, (_, column, row) => `${column}${Number(row) + amount}`);
+      }
+      if (cell && cell.l) delete cell.l;
+    });
+    range.e.r += amount;
+    sheet['!ref'] = XLSX.utils.encode_range(range);
+  }
+
+  function styleOfficeWorksheet(sheet, definition, metadata) {
+    const XLSX = window.XLSX;
+    shiftWorksheetRows(sheet, 3);
+    const range = XLSX.utils.decode_range(sheet['!ref']);
+    const lastCol = range.e.c;
+    const lastColLetter = XLSX.utils.encode_col(lastCol);
+    const dateText = metadata.date || new Date().toLocaleString();
+    const exportName = metadata.name || 'Shop report';
+    const title = definition.title || String(definition.name || 'Shop report').toUpperCase();
+    const subtitle = definition.subtitle || 'B-Tech Electronics  ·  Management report';
+    const setCell = (row, col, value, style) => {
+      const address = XLSX.utils.encode_cell({ r: row, c: col });
+      sheet[address] = { t: 's', v: value, s: style };
+    };
+    const fillCell = (row, col, style) => {
+      const address = XLSX.utils.encode_cell({ r: row, c: col });
+      const cell = sheet[address] || { t: 's', v: '' };
+      cell.s = style;
+      sheet[address] = cell;
+    };
+
+    const titleStyle = {
+      font: { name: 'Aptos Display', sz: 18, bold: true, color: { rgb: OFFICE_PALETTE.white } },
+      fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.forest } },
+      alignment: { vertical: 'center', horizontal: 'left' }
+    };
+    const subtitleStyle = {
+      font: { name: 'Aptos', sz: 10, color: { rgb: OFFICE_PALETTE.white } },
+      fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.green } },
+      alignment: { vertical: 'center', horizontal: 'left' }
+    };
+    const metaStyle = {
+      font: { name: 'Aptos', sz: 9, color: { rgb: OFFICE_PALETTE.muted } },
+      fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.mint } },
+      alignment: { vertical: 'center', horizontal: 'left' }
+    };
+    for (let col = 0; col <= lastCol; col++) {
+      fillCell(0, col, titleStyle);
+      fillCell(1, col, subtitleStyle);
+      fillCell(2, col, metaStyle);
+    }
+    setCell(0, 0, title, titleStyle);
+    setCell(1, 0, subtitle, subtitleStyle);
+    setCell(2, 0, `Export: ${exportName}   ·   Prepared: ${dateText}   ·   ${definition.rows.length} records`, metaStyle);
+    sheet['!merges'] = (sheet['!merges'] || []).concat([
+      { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } },
+      { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol } },
+      { s: { r: 2, c: 0 }, e: { r: 2, c: lastCol } }
+    ]);
+
+    const headerRow = 3;
+    const headers = Array.from({ length: lastCol + 1 }, (_, col) => {
+      const cell = sheet[XLSX.utils.encode_cell({ r: headerRow, c: col })];
+      return String(cell && cell.v || '');
+    });
+    const headerStyle = {
+      font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: OFFICE_PALETTE.white } },
+      fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.green } },
+      alignment: { vertical: 'center', horizontal: 'center', wrapText: true },
+      border: { bottom: { style: 'medium', color: { rgb: OFFICE_PALETTE.forest } } }
+    };
+    for (let col = 0; col <= lastCol; col++) fillCell(headerRow, col, headerStyle);
+
+    const usedRows = range.e.r;
+    for (let row = headerRow + 1; row <= usedRows; row++) {
+      const first = sheet[XLSX.utils.encode_cell({ r: row, c: 0 })];
+      const firstValue = first ? String(first.v || '').trim().toUpperCase() : '';
+      const isTotal = firstValue === 'TOTAL';
+      let isBlank = true;
+      for (let col = 0; col <= lastCol; col++) {
+        const cell = sheet[XLSX.utils.encode_cell({ r: row, c: col })];
+        if (cell && cell.v !== '' && cell.v != null) { isBlank = false; break; }
+      }
+      if (isBlank) continue;
+      const band = (row - headerRow) % 2 === 0 ? OFFICE_PALETTE.pale : OFFICE_PALETTE.white;
+      for (let col = 0; col <= lastCol; col++) {
+        const address = XLSX.utils.encode_cell({ r: row, c: col });
+        const cell = sheet[address] || { t: 's', v: '' };
+        if (isTotal) {
+          cell.s = {
+            font: { name: 'Aptos', sz: 10, bold: true, color: { rgb: OFFICE_PALETTE.forest } },
+            fill: { patternType: 'solid', fgColor: { rgb: OFFICE_PALETTE.mint } },
+            border: { top: { style: 'medium', color: { rgb: OFFICE_PALETTE.green } } },
+            alignment: { vertical: 'center', horizontal: typeof cell.v === 'number' || cell.f ? 'right' : 'left' }
+          };
+        } else {
+          cell.s = {
+            font: { name: 'Aptos', sz: 10, color: { rgb: OFFICE_PALETTE.ink } },
+            fill: { patternType: 'solid', fgColor: { rgb: band } },
+            border: { bottom: { style: 'hair', color: { rgb: OFFICE_PALETTE.line } } },
+            alignment: { vertical: 'center', horizontal: typeof cell.v === 'number' || cell.f ? 'right' : 'left', wrapText: true }
+          };
+        }
+        if (typeof cell.v === 'number' || cell.f) {
+          const heading = headers[col];
+          cell.s.numFmt = /TSh|price|revenue|value|sales/i.test(heading) ? '#,##0;[Red](#,##0)' : '#,##0';
+        }
+        sheet[address] = cell;
+      }
+    }
+
+    sheet['!rows'] = sheet['!rows'] || [];
+    sheet['!rows'][0] = { hpt: 31 };
+    sheet['!rows'][1] = { hpt: 20 };
+    sheet['!rows'][2] = { hpt: 19 };
+    sheet['!rows'][3] = { hpt: 30 };
+    sheet['!autofilter'] = { ref: `A4:${lastColLetter}${Math.max(4, 4 + definition.rows.length)}` };
+    sheet['!margins'] = { left: 0.25, right: 0.25, top: 0.45, bottom: 0.45, header: 0.2, footer: 0.2 };
+    sheet['!sheetPr'] = { tabColor: { rgb: OFFICE_PALETTE.red } };
+  }
+
+  function tryWriteWorkbook(filename, sheetDefs, metadata) {
     if (!(window.XLSX && window.XLSX.utils)) return false;
     try {
       const wb = window.XLSX.utils.book_new();
@@ -1112,6 +1259,7 @@
           window.XLSX.utils.sheet_add_aoa(sheet, def.footerAoa, { origin: -1 });
         }
         if (def.cols) sheet['!cols'] = def.cols;
+        styleOfficeWorksheet(sheet, def, metadata || {});
         window.XLSX.utils.book_append_sheet(wb, sheet, def.name);
       });
       window.XLSX.writeFile(wb, filename + '.xlsx');
@@ -1159,7 +1307,7 @@
       ['Records', rows.length, '', '', '', '', '', 'Total Sales', totalSales]
     ]);
     const cols = [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 18 }, { wch: 15 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 23 }];
-    const wrote = tryWriteWorkbook(filename, [{ name: 'Sales', rows, footerAoa, cols }]);
+    const wrote = tryWriteWorkbook(filename, [{ name: 'Sales', title: 'SALES RECORD', subtitle: 'B-Tech Electronics  ·  Sales transactions', rows, footerAoa, cols }], { name, date: date.toLocaleString() });
     if (!wrote) downloadCsv(filename, rows, footerCsv);
     return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Sales record' };
   }
@@ -1393,11 +1541,15 @@
       productRows: prodRows,
       sheets: [{
         name: 'Daily sales',
+        title: 'DAILY SALES SUMMARY',
+        subtitle: 'B-Tech Electronics  ·  Daily performance and order activity',
         rows,
         footerAoa: [dailyTotalsAoa, []].concat(head, [['Records', rows.length]]),
         cols: [{ wch: 6 }, { wch: 12 }, { wch: 26 }, { wch: 20 }, { wch: 14 }, { wch: 13 }, { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 55 }]
       }].concat(prodRows.length ? [{
         name: 'Daily product sales',
+        title: 'DAILY PRODUCT BREAKDOWN',
+        subtitle: 'B-Tech Electronics  ·  Product movement by day',
         rows: prodRows,
         footerAoa: [prodTotalsAoa, []].concat(head, [['Records', prodRows.length]]),
         cols: [{ wch: 6 }, { wch: 12 }, { wch: 28 }, { wch: 14 }, { wch: 16 }, { wch: 15 }, { wch: 18 }]
@@ -1420,7 +1572,7 @@
     const date = new Date();
     const filename = `mauzo-ya-siku-${name}_${todayInput()}`;
     const pack = buildDailyExportPack(daily, name, date);
-    const wrote = tryWriteWorkbook(filename, pack.sheets);
+    const wrote = tryWriteWorkbook(filename, pack.sheets, { name, date: date.toLocaleString() });
     if (!wrote) downloadCsv(filename, pack.dailyRows, pack.dailyCsvFooter);
     return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: pack.dailyRows.length, label: 'Daily sales' };
   }
@@ -1658,6 +1810,8 @@
       totals.revenue, totals.stockLeft, totals.stockValue, ''];
     const reportSheet = {
       name: 'Shop report',
+      title: 'INVENTORY & SALES REPORT',
+      subtitle: 'B-Tech Electronics  ·  Stock position and sales performance',
       rows,
       footerAoa: [totalsAoa].concat(footerHead),
       cols: [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 20 }, { wch: 15 }, { wch: 18 }, { wch: 16 }, { wch: 14 }, { wch: 18 }, { wch: 13 }, { wch: 17 }, { wch: 16 }]
@@ -1680,8 +1834,8 @@
     ];
     const sheets = [reportSheet]
       .concat(dailyPack ? dailyPack.sheets : [])
-      .concat([{ name: 'Summary', rows: summaryRows, cols: [{ wch: 28 }, { wch: 24 }] }]);
-    const wrote = tryWriteWorkbook(filename, sheets);
+      .concat([{ name: 'Summary', title: 'EXECUTIVE SUMMARY', subtitle: 'B-Tech Electronics  ·  Management overview', rows: summaryRows, cols: [{ wch: 28 }, { wch: 24 }] }]);
+    const wrote = tryWriteWorkbook(filename, sheets, { name, date: date.toLocaleString() });
     if (!wrote) downloadCsv(filename, rows, [totalsCsv].concat(footerHead));
     return { filename: `${filename}.${wrote ? 'xlsx' : 'csv'}`, records: rows.length, label: 'Shop report' };
   }

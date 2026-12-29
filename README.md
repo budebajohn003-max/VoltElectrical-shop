@@ -47,8 +47,9 @@ No build step is needed — it is a static site (`index.html`, `styles.css`, `ap
     card (clears sales and restores their quantities to stock).
   - **Export Excel** and **Export shop report** open a named-export dialog (for example
     `1new`, `1up`, `2up`) with a saved Previous exports history on this device.
-  - Exported sheets follow Lomi's style: numbered rows, clear headers, a TOTAL/footer row with
-    Excel `SUM` formulas, Export date, Export name, and Records count.
+  - Exported workbooks use an office-ready branded layout with clear title and metadata bands,
+    formatted headers, alternating rows, filters, and a TOTAL row with Excel `SUM` formulas.
+    Export date, export name, and record counts remain included in the workbook.
     - Sales file: `mauzo-ya-<name>_<date>.xlsx`, sheet `Sales`.
     - Daily sales file: `mauzo-ya-siku-<name>_<date>.xlsx`, sheets `Daily sales` and
       `Daily product sales`.
